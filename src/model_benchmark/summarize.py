@@ -1,7 +1,7 @@
 #!/usr/bin/env python
 """Combine per-dataset comparison.json files into an English summary (results/model_benchmark/summary.md)
 and a Hebrew summary with a short data-driven comparison (private_notes/MODEL_BENCHMARK_SUMMARY_HE.md).
-Only fold mean ± std metrics are reported (never pooled)."""
+Only Logistic Regression and only fold mean ± std metrics are reported (never pooled)."""
 
 from __future__ import annotations
 
@@ -10,7 +10,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from model_benchmark.evaluate import CLFS, METRICS, fmt  # noqa: E402
+from model_benchmark.evaluate import METRICS, REPORT_CLFS as CLFS, fmt  # noqa: E402
 
 RES_ROOT = Path("/workspace/results/model_benchmark")
 HE_OUT = Path("/workspace/private_notes/MODEL_BENCHMARK_SUMMARY_HE.md")
@@ -56,11 +56,11 @@ def main() -> None:
     if not comps:
         raise SystemExit("[summary] no comparison.json found")
 
-    en = ["# Model benchmark: SPECTRE vs CT-FM vs TAP-CT (binary linear probe)", "",
-          "Frozen encoders, one embedding per scan, linear probe. Values are 5-fold StratifiedGroupKFold "
+    en = ["# Model benchmark: SPECTRE vs CT-FM vs TAP-CT (binary, Logistic Regression linear probe)", "",
+          "Frozen encoders, one embedding per scan, Logistic Regression linear probe. Values are 5-fold StratifiedGroupKFold "
           "(by patient) **mean ± std across folds**; bold = best model per dataset and column.", ""]
     en += table(comps, he=False)
-    en += ["", "## Best ROC-AUC per dataset (max over LogReg / LinearSVM)", "",
+    en += ["", "## LogReg ROC-AUC per dataset", "",
            "| Dataset | " + " | ".join(ORDER) + " | Winner |", "|---|---|---|---|---|"]
     for ds, comp in comps.items():
         aucs = {m: best_auc(comp["models"][m]) for m in ORDER if m in comp["models"]}
@@ -79,15 +79,15 @@ def main() -> None:
            "- **PI-CAI is MRI (T2W).** For every model, HU windowing is replaced by per-volume 0.5–99.5 percentile "
            "scaling mapped to the model's input range ([0, 1] for SPECTRE/CT-FM, the [-1008, 822] window before "
            "z-scoring for TAP-CT). All three models were pretrained on CT, so PI-CAI is out of domain for all.",
-           "- **Probe:** `StandardScaler` inside the pipeline; `LogisticRegression` C=1.0 and `LinearSVC` C=0.01, "
-           "`class_weight=\"balanced\"`; same case order and seed as SPECTRE, so folds are identical when the case "
+           "- **Probe:** `StandardScaler` inside the pipeline + `LogisticRegression` (C=1.0, "
+           "`class_weight=\"balanced\"`, max_iter=5000); same case order and seed as SPECTRE, so folds are identical when the case "
            "sets match. Pooled out-of-fold rows are omitted.",
            "- Per-dataset details: `<dataset>/comparison.md`, `<dataset>/{ct_fm,tap_ct}_eval.json`."]
     (RES_ROOT / "summary.md").write_text("\n".join(en) + "\n")
     print(f"[summary] -> {RES_ROOT / 'summary.md'}")
 
-    he = ['<div dir="rtl">', "", "# השוואת מודלים: SPECTRE מול CT-FM מול TAP-CT (סיווג בינארי, Linear Probe)", "",
-          "מקודדים קפואים, וקטור אחד לכל סריקה, ומעליו מסווג לינארי. הערכים הם ממוצע ± סטיית תקן על פני 5 קיפולים "
+    he = ['<div dir="rtl">', "", "# השוואת מודלים: SPECTRE מול CT-FM מול TAP-CT (סיווג בינארי, Linear Probe עם Logistic Regression)", "",
+          "מקודדים קפואים, וקטור אחד לכל סריקה, ומעליו Logistic Regression ‏(C=1.0, ‏class_weight=\"balanced\"). הערכים הם ממוצע ± סטיית תקן על פני 5 קיפולים "
           "(StratifiedGroupKFold לפי מטופל). בכל מאגר ועמודה, הערך הטוב ביותר מודגש.", "", "</div>", ""]
     he += table(comps, he=True)
     he += ["", '<div dir="rtl">', "", "## ניתוח והשוואה (נוצר אוטומטית מהתוצאות)", ""]
@@ -95,7 +95,7 @@ def main() -> None:
         aucs = {m: best_auc(comp["models"][m]) for m in ORDER if m in comp["models"]}
         win = max(aucs, key=aucs.get)
         rest = ", ".join(f"{m} {aucs[m]:.3f}" for m in ORDER if m in aucs and m != win)
-        he.append(f"- **{ds}** ({INFO[ds][2]}): המודל המוביל הוא **{win}**, עם ROC-AUC של {aucs[win]:.3f} "
+        he.append(f"- **{ds}** ({INFO[ds][2]}): המודל המוביל הוא **{win}**, עם ROC-AUC ‏(LogReg) של {aucs[win]:.3f} "
                   f"(לעומת {rest}).")
     he += ["",
            "**הקשר לפירוש התוצאות:**",
@@ -105,8 +105,6 @@ def main() -> None:
            "ההבדלים ברזולוציה ובאופן ה-pooling משפיעים במיוחד על ממצאים קטנים ומוקדיים, כמו שברים או נגעים בערמונית.",
            "- PI-CAI הוא MRI, וכל שלושת המודלים אומנו מראש על CT בלבד. לכן הפער מהמשימות האחרות משקף גם פער תחום "
            "(domain shift) ולא רק את קושי המשימה.",
-           "- ההבדלים בין LogReg ל-LinearSVM קטנים בדרך כלל. כשהם קטנים, ההבדל בין המודלים נובע מאיכות הייצוג ולא "
-           "מבחירת המסווג.",
            "", "</div>"]
     HE_OUT.parent.mkdir(parents=True, exist_ok=True)
     HE_OUT.write_text("\n".join(he) + "\n")

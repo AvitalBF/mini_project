@@ -1,8 +1,9 @@
 """Linear-probe evaluation for CT-FM / TAP-CT embeddings plus side-by-side comparison with SPECTRE.
 
 Uses spectre_benchmark.evaluate.cv unchanged: 5-fold StratifiedGroupKFold(patient), seed 42, StandardScaler
-inside the pipeline, LogReg C=1.0 / LinearSVC C=0.01, class_weight="balanced". Comparison tables report only
-the per-fold mean ± std ("fold"), never the pooled rows.
+inside the pipeline, LogReg C=1.0 / LinearSVC C=0.01, class_weight="balanced". Both probes are still fit and stored in
+the *_eval.json files, but comparison tables report only Logistic Regression (REPORT_CLFS) and only the per-fold
+mean ± std ("fold"), never the pooled rows.
 """
 
 from __future__ import annotations
@@ -19,7 +20,8 @@ from spectre_benchmark.evaluate import cv
 
 SPECTRE_RES = Path("/workspace/results/spectre_benchmark")
 METRICS = [("accuracy", "Acc"), ("macro_f1", "Macro-F1"), ("roc_auc", "ROC-AUC")]
-CLFS = ["LogReg", "LinearSVM"]
+CLFS = ["LogReg", "LinearSVM"]  # fit and stored in *_eval.json
+REPORT_CLFS = ["LogReg"]        # shown in comparison / summary tables
 
 
 def eval_npz(npz: Path, out_json: Path, folds=5, repeats=1, seed=42, C_lr=1.0, C_svm=0.01) -> dict:
@@ -54,7 +56,7 @@ def fmt(ms) -> str:
 
 
 def write_comparison(dataset: str, res_dir: Path, spectre_dir: Path = SPECTRE_RES) -> dict:
-    """Side-by-side SPECTRE / CT-FM / TAP-CT (fold mean ± std only) -> comparison.{json,md}."""
+    """Side-by-side SPECTRE / CT-FM / TAP-CT (LogReg, fold mean ± std only) -> comparison.{json,md}."""
     entries = {}
     sp = spectre_dir / dataset / "spectre_eval.json"
     if sp.exists():
@@ -66,21 +68,21 @@ def write_comparison(dataset: str, res_dir: Path, spectre_dir: Path = SPECTRE_RE
     comp = {"dataset": dataset, "metric_source": "fold mean ± std (5-fold StratifiedGroupKFold by patient)",
             "models": {m: {"model_id": r.get("model_id", "cclaess/SPECTRE"), "n": r["n"],
                            "class_counts": r["class_counts"], "preprocessing": r["preprocessing"],
-                           **{c: r["models"][c]["fold"] for c in CLFS if c in r.get("models", {})}}
+                           **{c: r["models"][c]["fold"] for c in REPORT_CLFS if c in r.get("models", {})}}
                        for m, r in entries.items()}}
     (res_dir / "comparison.json").write_text(json.dumps(comp, indent=2))
 
     task = next(iter(entries.values()))["task"] if entries else ""
-    lines = [f"# {dataset}: SPECTRE vs CT-FM vs TAP-CT (linear probe)", "", f"Task: {task}  ",
+    lines = [f"# {dataset}: SPECTRE vs CT-FM vs TAP-CT (Logistic Regression linear probe)", "", f"Task: {task}  ",
              "Metrics: 5-fold StratifiedGroupKFold (by patient) **mean ± std across folds**; "
              "best value per column in bold.", "",
-             "| Model | n | " + " | ".join(f"{c} {m}" for c in CLFS for _, m in METRICS) + " |",
-             "|---|---|" + "---|" * (len(CLFS) * len(METRICS))]
+             "| Model | n | " + " | ".join(f"{c} {m}" for c in REPORT_CLFS for _, m in METRICS) + " |",
+             "|---|---|" + "---|" * (len(REPORT_CLFS) * len(METRICS))]
     best = {(c, k): max((r[c][k][0] for r in comp["models"].values() if c in r), default=None)
-            for c in CLFS for k, _ in METRICS}
+            for c in REPORT_CLFS for k, _ in METRICS}
     for m, r in comp["models"].items():
         cells = []
-        for c in CLFS:
+        for c in REPORT_CLFS:
             for k, _ in METRICS:
                 if c not in r:
                     cells.append("n/a")
