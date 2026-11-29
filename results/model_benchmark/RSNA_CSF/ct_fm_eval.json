@@ -1,0 +1,97 @@
+{
+  "dataset": "RSNA_CSF",
+  "task": "binary: any cervical fracture (patient_overall)",
+  "model_id": "project-lighter/ct_fm_feature_extractor",
+  "n": 2019,
+  "dim": 512,
+  "class_counts": {
+    "no_fracture": 1058,
+    "fracture": 961
+  },
+  "folds": 5,
+  "repeats": 1,
+  "splitter": "StratifiedGroupKFold(patient)",
+  "preprocessing": "pretrain_spacing(3.0, 1.0, 1.0)",
+  "models": {
+    "LogReg": {
+      "fold": {
+        "accuracy": [
+          0.5814792521435767,
+          0.012309934889584517
+        ],
+        "macro_f1": [
+          0.581078275559479,
+          0.012278562160503713
+        ],
+        "roc_auc": [
+          0.6265110953391273,
+          0.02229340475280486
+        ]
+      },
+      "pooled": {
+        "accuracy": [
+          0.5814759782070332,
+          0.0
+        ],
+        "macro_f1": [
+          0.5812586135590765,
+          0.0
+        ],
+        "roc_auc": [
+          0.6260541063676188,
+          0.0
+        ]
+      },
+      "confusion": [
+        [
+          610.0,
+          448.0
+        ],
+        [
+          397.0,
+          564.0
+        ]
+      ]
+    },
+    "LinearSVM": {
+      "fold": {
+        "accuracy": [
+          0.5898963221384174,
+          0.018284785679075443
+        ],
+        "macro_f1": [
+          0.5895511787076696,
+          0.018328491486554344
+        ],
+        "roc_auc": [
+          0.6318948985877435,
+          0.023274199285998318
+        ]
+      },
+      "pooled": {
+        "accuracy": [
+          0.5898959881129272,
+          0.0
+        ],
+        "macro_f1": [
+          0.5897727094261394,
+          0.0
+        ],
+        "roc_auc": [
+          0.6318441919157148,
+          0.0
+        ]
+      },
+      "confusion": [
+        [
+          613.0,
+          445.0
+        ],
+        [
+          383.0,
+          578.0
+        ]
+      ]
+    }
+  }
+}

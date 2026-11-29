@@ -1,0 +1,117 @@
+{
+  "dataset": "RSNA_CSF",
+  "metric_source": "fold mean \u00b1 std (5-fold StratifiedGroupKFold by patient)",
+  "models": {
+    "SPECTRE": {
+      "model_id": "cclaess/SPECTRE",
+      "n": 2019,
+      "class_counts": {
+        "no_fracture": 1058,
+        "fracture": 961
+      },
+      "preprocessing": "spectre_LP_hu-1000_1000_ras_spacing(0.5, 0.5, 1.0)_roi(512, 512, 256)_crop(128, 128, 64)_cls",
+      "LogReg": {
+        "accuracy": [
+          0.634967938481193,
+          0.007089294808061838
+        ],
+        "macro_f1": [
+          0.6342360563631124,
+          0.007239051655882709
+        ],
+        "roc_auc": [
+          0.6683873528040418,
+          0.009698245063783157
+        ]
+      },
+      "LinearSVM": {
+        "accuracy": [
+          0.6473515465690489,
+          0.008453488736978782
+        ],
+        "macro_f1": [
+          0.6464853193206824,
+          0.008328102727812965
+        ],
+        "roc_auc": [
+          0.6825916808453323,
+          0.012202021527217768
+        ]
+      }
+    },
+    "CT-FM": {
+      "model_id": "project-lighter/ct_fm_feature_extractor",
+      "n": 2019,
+      "class_counts": {
+        "no_fracture": 1058,
+        "fracture": 961
+      },
+      "preprocessing": "pretrain_spacing(3.0, 1.0, 1.0)",
+      "LogReg": {
+        "accuracy": [
+          0.5814792521435767,
+          0.012309934889584517
+        ],
+        "macro_f1": [
+          0.581078275559479,
+          0.012278562160503713
+        ],
+        "roc_auc": [
+          0.6265110953391273,
+          0.02229340475280486
+        ]
+      },
+      "LinearSVM": {
+        "accuracy": [
+          0.5898963221384174,
+          0.018284785679075443
+        ],
+        "macro_f1": [
+          0.5895511787076696,
+          0.018328491486554344
+        ],
+        "roc_auc": [
+          0.6318948985877435,
+          0.023274199285998318
+        ]
+      }
+    },
+    "TAP-CT": {
+      "model_id": "fomofo/tap-ct-b-3d@7694ac2",
+      "n": 2019,
+      "class_counts": {
+        "no_fracture": 1058,
+        "fracture": 961
+      },
+      "preprocessing": "tapct_card_lps_resize224_padz4_clip-1008_822_zscore_wholevolume_cls",
+      "LogReg": {
+        "accuracy": [
+          0.615657322556077,
+          0.012958570371264081
+        ],
+        "macro_f1": [
+          0.6145927956802062,
+          0.012536434751323195
+        ],
+        "roc_auc": [
+          0.647725522781464,
+          0.019123928345937045
+        ]
+      },
+      "LinearSVM": {
+        "accuracy": [
+          0.6215991450261652,
+          0.01642264460133912
+        ],
+        "macro_f1": [
+          0.6204837993423503,
+          0.016079593796387532
+        ],
+        "roc_auc": [
+          0.6701083286392867,
+          0.02398739807156953
+        ]
+      }
+    }
+  }
+}

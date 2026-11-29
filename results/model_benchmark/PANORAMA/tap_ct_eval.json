@@ -1,0 +1,97 @@
+{
+  "dataset": "PANORAMA",
+  "task": "binary: PDAC vs non-PDAC (clinical_information.xlsx)",
+  "model_id": "fomofo/tap-ct-b-3d@7694ac2",
+  "n": 2237,
+  "dim": 768,
+  "class_counts": {
+    "non-PDAC": 1561,
+    "PDAC": 676
+  },
+  "folds": 5,
+  "repeats": 1,
+  "splitter": "StratifiedGroupKFold(patient)",
+  "preprocessing": "tapct_card_lps_resize224_padz4_clip-1008_822_zscore_wholevolume_cls",
+  "models": {
+    "LogReg": {
+      "fold": {
+        "accuracy": [
+          0.7416277165228508,
+          0.016231501549134112
+        ],
+        "macro_f1": [
+          0.6993993792167887,
+          0.016202023990216682
+        ],
+        "roc_auc": [
+          0.7698144048791249,
+          0.0142289739746815
+        ]
+      },
+      "pooled": {
+        "accuracy": [
+          0.7416182387125615,
+          0.0
+        ],
+        "macro_f1": [
+          0.6993229227709659,
+          0.0
+        ],
+        "roc_auc": [
+          0.7703025673877691,
+          0.0
+        ]
+      },
+      "confusion": [
+        [
+          1249.0,
+          312.0
+        ],
+        [
+          266.0,
+          410.0
+        ]
+      ]
+    },
+    "LinearSVM": {
+      "fold": {
+        "accuracy": [
+          0.7590574065196548,
+          0.008005608608107543
+        ],
+        "macro_f1": [
+          0.7253133134486129,
+          0.0073573927173681076
+        ],
+        "roc_auc": [
+          0.8030784607540621,
+          0.011018425298573886
+        ]
+      },
+      "pooled": {
+        "accuracy": [
+          0.7590523021904336,
+          0.0
+        ],
+        "macro_f1": [
+          0.725312808049549,
+          0.0
+        ],
+        "roc_auc": [
+          0.8030705927394441,
+          0.0
+        ]
+      },
+      "confusion": [
+        [
+          1241.0,
+          320.0
+        ],
+        [
+          219.0,
+          457.0
+        ]
+      ]
+    }
+  }
+}

@@ -1,0 +1,117 @@
+{
+  "dataset": "PANORAMA",
+  "metric_source": "fold mean \u00b1 std (5-fold StratifiedGroupKFold by patient)",
+  "models": {
+    "SPECTRE": {
+      "model_id": "cclaess/SPECTRE",
+      "n": 2237,
+      "class_counts": {
+        "non-PDAC": 1561,
+        "PDAC": 676
+      },
+      "preprocessing": "spectre_LP_hu-1000_1000_ras_spacing(0.5, 0.5, 1.0)_roi(512, 512, 256)_crop(128, 128, 64)_cls",
+      "LogReg": {
+        "accuracy": [
+          0.8180608820709493,
+          0.027763548721749836
+        ],
+        "macro_f1": [
+          0.7931681328528499,
+          0.031415610279377726
+        ],
+        "roc_auc": [
+          0.8829685727795027,
+          0.016045638222285635
+        ]
+      },
+      "LinearSVM": {
+        "accuracy": [
+          0.8135926014701182,
+          0.023023860324410235
+        ],
+        "macro_f1": [
+          0.7919568750400602,
+          0.025149849479705135
+        ],
+        "roc_auc": [
+          0.8853230825316665,
+          0.017797206609234006
+        ]
+      }
+    },
+    "CT-FM": {
+      "model_id": "project-lighter/ct_fm_feature_extractor",
+      "n": 2237,
+      "class_counts": {
+        "non-PDAC": 1561,
+        "PDAC": 676
+      },
+      "preprocessing": "pretrain_spacing(3.0, 1.0, 1.0)",
+      "LogReg": {
+        "accuracy": [
+          0.7818522291466923,
+          0.01856813629218032
+        ],
+        "macro_f1": [
+          0.7540549361190976,
+          0.02303762255340196
+        ],
+        "roc_auc": [
+          0.854610507551919,
+          0.02356833993354211
+        ]
+      },
+      "LinearSVM": {
+        "accuracy": [
+          0.7845357941834452,
+          0.01871126695094089
+        ],
+        "macro_f1": [
+          0.7596641832619297,
+          0.02144482435925027
+        ],
+        "roc_auc": [
+          0.8547513759561151,
+          0.019628246147006038
+        ]
+      }
+    },
+    "TAP-CT": {
+      "model_id": "fomofo/tap-ct-b-3d@7694ac2",
+      "n": 2237,
+      "class_counts": {
+        "non-PDAC": 1561,
+        "PDAC": 676
+      },
+      "preprocessing": "tapct_card_lps_resize224_padz4_clip-1008_822_zscore_wholevolume_cls",
+      "LogReg": {
+        "accuracy": [
+          0.7416277165228508,
+          0.016231501549134112
+        ],
+        "macro_f1": [
+          0.6993993792167887,
+          0.016202023990216682
+        ],
+        "roc_auc": [
+          0.7698144048791249,
+          0.0142289739746815
+        ]
+      },
+      "LinearSVM": {
+        "accuracy": [
+          0.7590574065196548,
+          0.008005608608107543
+        ],
+        "macro_f1": [
+          0.7253133134486129,
+          0.0073573927173681076
+        ],
+        "roc_auc": [
+          0.8030784607540621,
+          0.011018425298573886
+        ]
+      }
+    }
+  }
+}

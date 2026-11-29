@@ -1,0 +1,97 @@
+{
+  "dataset": "PI-CAI",
+  "task": "binary: csPCa (case_csPCa YES/NO)",
+  "model_id": "fomofo/tap-ct-b-3d@7694ac2",
+  "n": 1500,
+  "dim": 768,
+  "class_counts": {
+    "no_csPCa": 1075,
+    "csPCa": 425
+  },
+  "folds": 5,
+  "repeats": 1,
+  "splitter": "StratifiedGroupKFold(patient)",
+  "preprocessing": "tapct_card_lps_resize224_padz4_clip-1008_822_zscore_wholevolume_cls_mri_pct0.5_99.5",
+  "models": {
+    "LogReg": {
+      "fold": {
+        "accuracy": [
+          0.6360050148705356,
+          0.01665411148274218
+        ],
+        "macro_f1": [
+          0.5644221542297347,
+          0.010362472556313885
+        ],
+        "roc_auc": [
+          0.6127579956805829,
+          0.012926372619852291
+        ]
+      },
+      "pooled": {
+        "accuracy": [
+          0.636,
+          0.0
+        ],
+        "macro_f1": [
+          0.5650012428535918,
+          0.0
+        ],
+        "roc_auc": [
+          0.6125285909712723,
+          0.0
+        ]
+      },
+      "confusion": [
+        [
+          780.0,
+          295.0
+        ],
+        [
+          251.0,
+          174.0
+        ]
+      ]
+    },
+    "LinearSVM": {
+      "fold": {
+        "accuracy": [
+          0.6320049556106179,
+          0.03409498825958682
+        ],
+        "macro_f1": [
+          0.5749601445266327,
+          0.024344236220167268
+        ],
+        "roc_auc": [
+          0.6211502671343115,
+          0.0070469564089809065
+        ]
+      },
+      "pooled": {
+        "accuracy": [
+          0.632,
+          0.0
+        ],
+        "macro_f1": [
+          0.5753184086134454,
+          0.0
+        ],
+        "roc_auc": [
+          0.6226648426812585,
+          0.0
+        ]
+      },
+      "confusion": [
+        [
+          748.0,
+          327.0
+        ],
+        [
+          225.0,
+          200.0
+        ]
+      ]
+    }
+  }
+}

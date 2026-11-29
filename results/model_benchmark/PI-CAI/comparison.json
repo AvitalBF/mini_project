@@ -1,0 +1,117 @@
+{
+  "dataset": "PI-CAI",
+  "metric_source": "fold mean \u00b1 std (5-fold StratifiedGroupKFold by patient)",
+  "models": {
+    "SPECTRE": {
+      "model_id": "cclaess/SPECTRE",
+      "n": 1500,
+      "class_counts": {
+        "no_csPCa": 1075,
+        "csPCa": 425
+      },
+      "preprocessing": "spectre_LP_mri_pct0.5_99.5_ras_spacing(0.5, 0.5, 1.0)_roi(512, 512, 256)_crop(128, 128, 64)_cls",
+      "LogReg": {
+        "accuracy": [
+          0.6106871557832123,
+          0.013105820119424754
+        ],
+        "macro_f1": [
+          0.5617327739940183,
+          0.02573059221182398
+        ],
+        "roc_auc": [
+          0.5902046978515137,
+          0.04233248624899718
+        ]
+      },
+      "LinearSVM": {
+        "accuracy": [
+          0.5713625781027197,
+          0.01563638284513909
+        ],
+        "macro_f1": [
+          0.5327611817715224,
+          0.02336952470773153
+        ],
+        "roc_auc": [
+          0.571254862658918,
+          0.04564422694419911
+        ]
+      }
+    },
+    "CT-FM": {
+      "model_id": "project-lighter/ct_fm_feature_extractor",
+      "n": 1500,
+      "class_counts": {
+        "no_csPCa": 1075,
+        "csPCa": 425
+      },
+      "preprocessing": "pretrain_spacing(3.0, 1.0, 1.0)_mri_pct0.5_99.5",
+      "LogReg": {
+        "accuracy": [
+          0.6053116664259233,
+          0.022303418715947147
+        ],
+        "macro_f1": [
+          0.5516593159658452,
+          0.017728225102368468
+        ],
+        "roc_auc": [
+          0.5787371742147558,
+          0.03346394301367876
+        ]
+      },
+      "LinearSVM": {
+        "accuracy": [
+          0.6026494738830431,
+          0.0398826093681424
+        ],
+        "macro_f1": [
+          0.5553105623229515,
+          0.0333286994246656
+        ],
+        "roc_auc": [
+          0.5917013953109559,
+          0.037381363021377345
+        ]
+      }
+    },
+    "TAP-CT": {
+      "model_id": "fomofo/tap-ct-b-3d@7694ac2",
+      "n": 1500,
+      "class_counts": {
+        "no_csPCa": 1075,
+        "csPCa": 425
+      },
+      "preprocessing": "tapct_card_lps_resize224_padz4_clip-1008_822_zscore_wholevolume_cls_mri_pct0.5_99.5",
+      "LogReg": {
+        "accuracy": [
+          0.6360050148705356,
+          0.01665411148274218
+        ],
+        "macro_f1": [
+          0.5644221542297347,
+          0.010362472556313885
+        ],
+        "roc_auc": [
+          0.6127579956805829,
+          0.012926372619852291
+        ]
+      },
+      "LinearSVM": {
+        "accuracy": [
+          0.6320049556106179,
+          0.03409498825958682
+        ],
+        "macro_f1": [
+          0.5749601445266327,
+          0.024344236220167268
+        ],
+        "roc_auc": [
+          0.6211502671343115,
+          0.0070469564089809065
+        ]
+      }
+    }
+  }
+}

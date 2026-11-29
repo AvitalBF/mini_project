@@ -1,0 +1,97 @@
+{
+  "dataset": "RSNA_CSF",
+  "task": "binary: any cervical fracture (patient_overall)",
+  "model_id": "fomofo/tap-ct-b-3d@7694ac2",
+  "n": 2019,
+  "dim": 768,
+  "class_counts": {
+    "no_fracture": 1058,
+    "fracture": 961
+  },
+  "folds": 5,
+  "repeats": 1,
+  "splitter": "StratifiedGroupKFold(patient)",
+  "preprocessing": "tapct_card_lps_resize224_padz4_clip-1008_822_zscore_wholevolume_cls",
+  "models": {
+    "LogReg": {
+      "fold": {
+        "accuracy": [
+          0.615657322556077,
+          0.012958570371264081
+        ],
+        "macro_f1": [
+          0.6145927956802062,
+          0.012536434751323195
+        ],
+        "roc_auc": [
+          0.647725522781464,
+          0.019123928345937045
+        ]
+      },
+      "pooled": {
+        "accuracy": [
+          0.615651312530956,
+          0.0
+        ],
+        "macro_f1": [
+          0.6147621117731412,
+          0.0
+        ],
+        "roc_auc": [
+          0.6471008263682482,
+          0.0
+        ]
+      },
+      "confusion": [
+        [
+          670.0,
+          388.0
+        ],
+        [
+          388.0,
+          573.0
+        ]
+      ]
+    },
+    "LinearSVM": {
+      "fold": {
+        "accuracy": [
+          0.6215991450261652,
+          0.01642264460133912
+        ],
+        "macro_f1": [
+          0.6204837993423503,
+          0.016079593796387532
+        ],
+        "roc_auc": [
+          0.6701083286392867,
+          0.02398739807156953
+        ]
+      },
+      "pooled": {
+        "accuracy": [
+          0.6215948489351164,
+          0.0
+        ],
+        "macro_f1": [
+          0.6207902624374587,
+          0.0
+        ],
+        "roc_auc": [
+          0.6699965969600822,
+          0.0
+        ]
+      },
+      "confusion": [
+        [
+          674.0,
+          384.0
+        ],
+        [
+          380.0,
+          581.0
+        ]
+      ]
+    }
+  }
+}
