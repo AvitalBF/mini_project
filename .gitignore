@@ -14,3 +14,4 @@ __pycache__/
 # SPECTRE benchmark artifacts
 outputs/
 results/spectre_benchmark/full_run.log
+private_notes/
