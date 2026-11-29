@@ -10,3 +10,7 @@ checkpoints/
 __pycache__/
 .claude/
 *.log
+
+# SPECTRE benchmark artifacts
+outputs/
+results/spectre_benchmark/full_run.log
