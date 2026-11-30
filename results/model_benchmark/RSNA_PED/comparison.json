@@ -1,0 +1,75 @@
+{
+  "dataset": "RSNA_PED",
+  "metric_source": "fold mean \u00b1 std (5-fold StratifiedGroupKFold by patient)",
+  "models": {
+    "SPECTRE": {
+      "model_id": "cclaess/SPECTRE",
+      "n": 7122,
+      "class_counts": {
+        "no_PE": 4911,
+        "PE": 2211
+      },
+      "preprocessing": "spectre_LP_hu-1000_1000_ras_spacing(0.5, 0.5, 1.0)_roi(512, 512, 256)_crop(128, 128, 64)_cls",
+      "LogReg": {
+        "accuracy": [
+          0.7839101123595505,
+          0.012584628325553189
+        ],
+        "macro_f1": [
+          0.7523476840499301,
+          0.013201030503696755
+        ],
+        "roc_auc": [
+          0.836861481143792,
+          0.016038095627230468
+        ]
+      }
+    },
+    "CT-FM": {
+      "model_id": "project-lighter/ct_fm_feature_extractor",
+      "n": 7122,
+      "class_counts": {
+        "no_PE": 4911,
+        "PE": 2211
+      },
+      "preprocessing": "pretrain_spacing(3.0, 1.0, 1.0)",
+      "LogReg": {
+        "accuracy": [
+          0.6061497141730731,
+          0.00979868457510706
+        ],
+        "macro_f1": [
+          0.5809215120848453,
+          0.009792448222805752
+        ],
+        "roc_auc": [
+          0.6362937036588281,
+          0.012556377756036848
+        ]
+      }
+    },
+    "TAP-CT": {
+      "model_id": "fomofo/tap-ct-b-3d@7694ac2",
+      "n": 7122,
+      "class_counts": {
+        "no_PE": 4911,
+        "PE": 2211
+      },
+      "preprocessing": "tapct_card_lps_resize224_padz4_clip-1008_822_zscore_wholevolume_cls",
+      "LogReg": {
+        "accuracy": [
+          0.6148565937315198,
+          0.008653508736989463
+        ],
+        "macro_f1": [
+          0.5846953407751844,
+          0.0076110143549650245
+        ],
+        "roc_auc": [
+          0.6307136716124582,
+          0.005192437933800744
+        ]
+      }
+    }
+  }
+}

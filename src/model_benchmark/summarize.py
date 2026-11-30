@@ -14,11 +14,12 @@ from model_benchmark.evaluate import METRICS, REPORT_CLFS as CLFS, fmt  # noqa: 
 
 RES_ROOT = Path("/workspace/results/model_benchmark")
 HE_OUT = Path("/workspace/private_notes/MODEL_BENCHMARK_SUMMARY_HE.md")
-DATASETS = ["PI-CAI", "RSNA_CSF", "PANORAMA"]
+DATASETS = ["PI-CAI", "RSNA_CSF", "PANORAMA", "RSNA_PED"]
 INFO = {  # dataset -> (modality EN, task EN, modality HE, task HE)
     "PI-CAI": ("MRI (prostate T2W)", "csPCa vs none", "MRI (ערמונית, T2W)", "סרטן ערמונית משמעותי קלינית מול ללא"),
     "RSNA_CSF": ("CT (cervical spine)", "any fracture vs none", "CT (עמוד שדרה צווארי)", "שבר צווארי מול ללא שבר"),
     "PANORAMA": ("CT (abdomen)", "PDAC vs non-PDAC", "CT (בטן)", "PDAC מול ללא PDAC"),
+    "RSNA_PED": ("CT (chest, CTPA)", "PE present vs absent", "CT (חזה, CTPA)", "תסחיף ריאתי: קיים מול לא קיים"),
 }
 ORDER = ["SPECTRE", "CT-FM", "TAP-CT"]
 DIM = {"SPECTRE": 1080, "CT-FM": 512, "TAP-CT": 768}
@@ -79,6 +80,10 @@ def main() -> None:
            "- **PI-CAI is MRI (T2W).** For every model, HU windowing is replaced by per-volume 0.5–99.5 percentile "
            "scaling mapped to the model's input range ([0, 1] for SPECTRE/CT-FM, the [-1008, 822] window before "
            "z-scoring for TAP-CT). All three models were pretrained on CT, so PI-CAI is out of domain for all.",
+           "- **RSNA_PED** (7,122 CTPA studies; the 157 indeterminate studies are excluded): PE present "
+           "(`negative_exam_for_pe=0`) vs absent. There is no patient ID, so the CV group is `StudyInstanceUID`. "
+           "CT-FM and TAP-CT were extracted in one overnight pass (`run_rsna_ped_overnight.sh`, 0 failed scans) and "
+           "share SPECTRE's exact case order, labels and groups, so all three models use identical folds.",
            "- **Probe:** `StandardScaler` inside the pipeline + `LogisticRegression` (C=1.0, "
            "`class_weight=\"balanced\"`, max_iter=5000); same case order and seed as SPECTRE, so folds are identical when the case "
            "sets match. Pooled out-of-fold rows are omitted.",
@@ -105,6 +110,9 @@ def main() -> None:
            "ההבדלים ברזולוציה ובאופן ה-pooling משפיעים במיוחד על ממצאים קטנים ומוקדיים, כמו שברים או נגעים בערמונית.",
            "- PI-CAI הוא MRI, וכל שלושת המודלים אומנו מראש על CT בלבד. לכן הפער מהמשימות האחרות משקף גם פער תחום "
            "(domain shift) ולא רק את קושי המשימה.",
+           "- RSNA_PED ‏(7,122 סריקות CTPA, בלי 157 המקרים הבלתי חד-משמעיים) הוא המאגר הגדול ביותר. "
+           "תסחיף ריאתי הוא ממצא מוקדי בכלי הדם, ו-SPECTRE מבחין בו הרבה יותר טוב משני המודלים האחרים, "
+           "שנשארים קרוב ל-0.63–0.64.",
            "", "</div>"]
     HE_OUT.parent.mkdir(parents=True, exist_ok=True)
     HE_OUT.write_text("\n".join(he) + "\n")

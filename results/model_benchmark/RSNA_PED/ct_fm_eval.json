@@ -1,0 +1,97 @@
+{
+  "dataset": "RSNA_PED",
+  "task": "binary: PE present (negative_exam_for_pe=0); indeterminate excluded",
+  "model_id": "project-lighter/ct_fm_feature_extractor",
+  "n": 7122,
+  "dim": 512,
+  "class_counts": {
+    "no_PE": 4911,
+    "PE": 2211
+  },
+  "folds": 5,
+  "repeats": 1,
+  "splitter": "StratifiedGroupKFold(patient)",
+  "preprocessing": "pretrain_spacing(3.0, 1.0, 1.0)",
+  "models": {
+    "LogReg": {
+      "fold": {
+        "accuracy": [
+          0.6061497141730731,
+          0.00979868457510706
+        ],
+        "macro_f1": [
+          0.5809215120848453,
+          0.009792448222805752
+        ],
+        "roc_auc": [
+          0.6362937036588281,
+          0.012556377756036848
+        ]
+      },
+      "pooled": {
+        "accuracy": [
+          0.6061499578770009,
+          0.0
+        ],
+        "macro_f1": [
+          0.5809346902065464,
+          0.0
+        ],
+        "roc_auc": [
+          0.6364064610583999,
+          0.0
+        ]
+      },
+      "confusion": [
+        [
+          3032.0,
+          1879.0
+        ],
+        [
+          926.0,
+          1285.0
+        ]
+      ]
+    },
+    "LinearSVM": {
+      "fold": {
+        "accuracy": [
+          0.5984254878769959,
+          0.00854985656109214
+        ],
+        "macro_f1": [
+          0.5754373089316923,
+          0.00940601147659991
+        ],
+        "roc_auc": [
+          0.6381472497385353,
+          0.013874313640958655
+        ]
+      },
+      "pooled": {
+        "accuracy": [
+          0.5984274080314519,
+          0.0
+        ],
+        "macro_f1": [
+          0.5754754614307448,
+          0.0
+        ],
+        "roc_auc": [
+          0.6379820414412269,
+          0.0
+        ]
+      },
+      "confusion": [
+        [
+          2959.0,
+          1952.0
+        ],
+        [
+          908.0,
+          1303.0
+        ]
+      ]
+    }
+  }
+}
