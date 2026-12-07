@@ -16,3 +16,4 @@ outputs/
 results/spectre_benchmark/full_run.log
 results/model_benchmark/full_run.log
 private_notes/
+totalseg_outputs/
