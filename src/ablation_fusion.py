@@ -18,8 +18,8 @@ Feature configurations (dims)
   The PCA configs fit PCA *inside* each training fold only (sklearn ColumnTransformer inside the
   cross-validated Pipeline), so there is no leakage from the held-out fold into the reduction.
 
-Outputs: outputs/ablation_results.json (full per-fold metrics + paired tests vs SPECTRE_global)
-and outputs/ablation_summary.md (formatted report).
+Outputs: results/ablation/ablation_results.json (full per-fold metrics + paired tests vs SPECTRE_global)
+and results/ablation/ablation_summary.md (formatted report).
 """
 
 from __future__ import annotations
@@ -164,8 +164,8 @@ def paired_tests(a: list, b: list) -> dict:
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("npz", type=Path, nargs="?", default=FUSION_NPZ_DEFAULT)
-    ap.add_argument("--json-out", type=Path, default=Path("/workspace/outputs/ablation_results.json"))
-    ap.add_argument("--md-out", type=Path, default=Path("/workspace/outputs/ablation_summary.md"))
+    ap.add_argument("--json-out", type=Path, default=Path("/workspace/results/ablation/ablation_results.json"))
+    ap.add_argument("--md-out", type=Path, default=Path("/workspace/results/ablation/ablation_summary.md"))
     args = ap.parse_args()
 
     d = np.load(args.npz, allow_pickle=False)

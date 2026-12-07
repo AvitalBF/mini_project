@@ -1,0 +1,270 @@
+[
+ {
+  "dataset": "MosMedData",
+  "case": "study_0001",
+  "mode": "fast",
+  "shape": [
+   512,
+   512,
+   43
+  ],
+  "io_s": 0.0,
+  "seg_s": 9.9,
+  "total_s": 9.9,
+  "size_mb": 0.22,
+  "n_labels": 86,
+  "nonempty": true,
+  "target_ml": {
+   "lung_upper_lobe_left": 1199.0,
+   "lung_lower_lobe_left": 893.0,
+   "lung_upper_lobe_right": 1051.7,
+   "lung_middle_lobe_right": 358.8,
+   "lung_lower_lobe_right": 1395.3
+  }
+ },
+ {
+  "dataset": "MosMedData",
+  "case": "study_0001",
+  "mode": "full",
+  "shape": [
+   512,
+   512,
+   43
+  ],
+  "io_s": 0.0,
+  "seg_s": 28.2,
+  "total_s": 28.2,
+  "size_mb": 0.25,
+  "n_labels": 88,
+  "nonempty": true,
+  "target_ml": {
+   "lung_upper_lobe_left": 1196.1,
+   "lung_lower_lobe_left": 895.5,
+   "lung_upper_lobe_right": 1052.5,
+   "lung_middle_lobe_right": 358.6,
+   "lung_lower_lobe_right": 1390.9
+  }
+ },
+ {
+  "dataset": "MosMedData",
+  "case": "study_0532",
+  "mode": "fast",
+  "shape": [
+   512,
+   512,
+   39
+  ],
+  "io_s": 0.0,
+  "seg_s": 6.4,
+  "total_s": 6.4,
+  "size_mb": 0.19,
+  "n_labels": 84,
+  "nonempty": true,
+  "target_ml": {
+   "lung_upper_lobe_left": 1446.8,
+   "lung_lower_lobe_left": 1926.5,
+   "lung_upper_lobe_right": 1198.0,
+   "lung_middle_lobe_right": 703.5,
+   "lung_lower_lobe_right": 1597.8
+  }
+ },
+ {
+  "dataset": "MosMedData",
+  "case": "study_1063",
+  "mode": "fast",
+  "shape": [
+   512,
+   512,
+   38
+  ],
+  "io_s": 0.0,
+  "seg_s": 5.1,
+  "total_s": 5.1,
+  "size_mb": 0.22,
+  "n_labels": 81,
+  "nonempty": true,
+  "target_ml": {
+   "lung_upper_lobe_left": 1198.4,
+   "lung_lower_lobe_left": 1038.2,
+   "lung_upper_lobe_right": 952.1,
+   "lung_middle_lobe_right": 404.3,
+   "lung_lower_lobe_right": 1296.0
+  }
+ },
+ {
+  "dataset": "RSNA_CSF",
+  "case": "1.2.826.0.1.3680043.6200",
+  "mode": "fast",
+  "shape": [
+   512,
+   512,
+   243
+  ],
+  "io_s": 15.4,
+  "seg_s": 4.5,
+  "total_s": 19.9,
+  "size_mb": 0.99,
+  "n_labels": 55,
+  "nonempty": true,
+  "target_ml": {
+   "vertebrae_C1": 7.6,
+   "vertebrae_C2": 11.0,
+   "vertebrae_C3": 5.4,
+   "vertebrae_C4": 6.0,
+   "vertebrae_C5": 8.2,
+   "vertebrae_C6": 7.4,
+   "vertebrae_C7": 11.0
+  }
+ },
+ {
+  "dataset": "RSNA_CSF",
+  "case": "1.2.826.0.1.3680043.6200",
+  "mode": "full",
+  "shape": [
+   512,
+   512,
+   243
+  ],
+  "io_s": 15.4,
+  "seg_s": 18.1,
+  "total_s": 33.5,
+  "size_mb": 1.2,
+  "n_labels": 57,
+  "nonempty": true,
+  "target_ml": {
+   "vertebrae_C1": 9.9,
+   "vertebrae_C2": 14.9,
+   "vertebrae_C3": 7.8,
+   "vertebrae_C4": 7.9,
+   "vertebrae_C5": 9.8,
+   "vertebrae_C6": 8.8,
+   "vertebrae_C7": 12.7
+  }
+ },
+ {
+  "dataset": "RSNA_CSF",
+  "case": "1.2.826.0.1.3680043.11901",
+  "mode": "fast",
+  "shape": [
+   512,
+   512,
+   292
+  ],
+  "io_s": 7.3,
+  "seg_s": 4.8,
+  "total_s": 12.1,
+  "size_mb": 1.06,
+  "n_labels": 52,
+  "nonempty": true,
+  "target_ml": {
+   "vertebrae_C1": 15.6,
+   "vertebrae_C2": 22.0,
+   "vertebrae_C3": 14.7,
+   "vertebrae_C4": 14.9,
+   "vertebrae_C5": 16.5,
+   "vertebrae_C6": 18.1,
+   "vertebrae_C7": 21.6
+  }
+ },
+ {
+  "dataset": "RSNA_CSF",
+  "case": "1.2.826.0.1.3680043.18786",
+  "mode": "fast",
+  "shape": [
+   512,
+   512,
+   466
+  ],
+  "io_s": 12.6,
+  "seg_s": 5.3,
+  "total_s": 17.9,
+  "size_mb": 1.65,
+  "n_labels": 33,
+  "nonempty": true,
+  "target_ml": {
+   "vertebrae_C1": 10.4,
+   "vertebrae_C2": 15.1,
+   "vertebrae_C3": 9.1,
+   "vertebrae_C4": 9.7,
+   "vertebrae_C5": 10.7,
+   "vertebrae_C6": 11.0,
+   "vertebrae_C7": 12.5
+  }
+ },
+ {
+  "dataset": "PANORAMA",
+  "case": "100000_00001",
+  "mode": "fast",
+  "shape": [
+   512,
+   512,
+   90
+  ],
+  "io_s": 2.1,
+  "seg_s": 4.7,
+  "total_s": 6.9,
+  "size_mb": 0.43,
+  "n_labels": 54,
+  "nonempty": true,
+  "target_ml": {
+   "pancreas": 77.6
+  }
+ },
+ {
+  "dataset": "PANORAMA",
+  "case": "100000_00001",
+  "mode": "full",
+  "shape": [
+   512,
+   512,
+   90
+  ],
+  "io_s": 2.1,
+  "seg_s": 23.4,
+  "total_s": 25.5,
+  "size_mb": 0.47,
+  "n_labels": 54,
+  "nonempty": true,
+  "target_ml": {
+   "pancreas": 77.9
+  }
+ },
+ {
+  "dataset": "PANORAMA",
+  "case": "101108_00001",
+  "mode": "fast",
+  "shape": [
+   512,
+   512,
+   205
+  ],
+  "io_s": 5.1,
+  "seg_s": 5.8,
+  "total_s": 10.8,
+  "size_mb": 0.91,
+  "n_labels": 37,
+  "nonempty": true,
+  "target_ml": {
+   "pancreas": 59.9
+  }
+ },
+ {
+  "dataset": "PANORAMA",
+  "case": "102223_00001",
+  "mode": "fast",
+  "shape": [
+   512,
+   512,
+   85
+  ],
+  "io_s": 2.3,
+  "seg_s": 5.0,
+  "total_s": 7.4,
+  "size_mb": 0.45,
+  "n_labels": 58,
+  "nonempty": true,
+  "target_ml": {
+   "pancreas": 80.3
+  }
+ }
+]

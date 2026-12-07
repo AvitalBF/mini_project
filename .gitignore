@@ -1,19 +1,24 @@
+# Data (local copies, never commit)
 mosmed_data/
 mosmed_full_data/
+external/
 *.zip
 *.nii
 *.nii.gz
+
+# Model weights / embeddings
 *.pth
 *.npz
 weights/
 checkpoints/
-__pycache__/
-.claude/
+
+# Heavy / temporary run outputs
+outputs/
+totalseg_outputs/
+totalseg_smoke_test/
 *.log
 
-# SPECTRE benchmark artifacts
-outputs/
-results/spectre_benchmark/full_run.log
-results/model_benchmark/full_run.log
+# Local-only
 private_notes/
-totalseg_outputs/
+.claude/
+__pycache__/

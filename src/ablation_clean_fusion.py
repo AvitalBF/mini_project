@@ -78,8 +78,8 @@ B (inner-CV tuned C): C is chosen from [1e-4, 1e-3, 1e-2, 1e-1, 1, 10] by inner 
 Significance: paired t-test and Wilcoxon signed-rank test on the 25 matched outer folds. Each
 variant is compared with SPECTRE_global under the same regime and the same classifier.
 
-Outputs: outputs/clean_fusion_results.json (full per-fold metrics, selected hyperparameters
-and tests) and outputs/clean_fusion_summary.md (formatted report).
+Outputs: results/ablation/clean_fusion_results.json (full per-fold metrics, selected hyperparameters
+and tests) and results/ablation/clean_fusion_summary.md (formatted report).
 """
 
 from __future__ import annotations
@@ -389,8 +389,8 @@ def aggregate(fold_results, y, n_classes):
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("npz", type=Path, nargs="?", default=FUSION_NPZ_DEFAULT)
-    ap.add_argument("--json-out", type=Path, default=Path("/workspace/outputs/clean_fusion_results.json"))
-    ap.add_argument("--md-out", type=Path, default=Path("/workspace/outputs/clean_fusion_summary.md"))
+    ap.add_argument("--json-out", type=Path, default=Path("/workspace/results/ablation/clean_fusion_results.json"))
+    ap.add_argument("--md-out", type=Path, default=Path("/workspace/results/ablation/clean_fusion_summary.md"))
     ap.add_argument("--n-jobs", type=int, default=-1)
     args = ap.parse_args()
 
