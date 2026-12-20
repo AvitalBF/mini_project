@@ -14,6 +14,12 @@ n = 1,010) with **76k trainable parameters**.
 the Top-2 slices that make up the scan score. This is a best-case example (within-scan slice AUC 1.00; the mean over
 the 50 masked CV scans is 0.87).*
 
+![Side view of the axial slicing](slice_side_view.png)
+
+*The same study from the side (sagittal) and front (coronal), cut through the largest 3D lesion at true physical
+proportions (0.65 × 0.65 × 8 mm voxels). All three panels share one vertical axis: each dashed band is one 8 mm
+axial slice, coloured by category, and lines up with the E7_ls slice probability p(z) on the right.*
+
 ## Pipeline
 
 | Step | Script | What it does |
