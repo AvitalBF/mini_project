@@ -1,7 +1,7 @@
 """Visual walkthrough of slice filtering / labelling / scan scoring for one masked CT-1 study.
 
-Run:  python make_slice_example.py [--study study_0292]
-Output: slice_walkthrough.png
+Run (from dinov3_mosmed/):  python scripts/make_slice_example.py [--study study_0292]
+Output: figures/slice_walkthrough.png
 
 Default study chosen by scanning the 50 masked CV studies for one that has every category (>=1 dropped, >=2 clean,
 >=1 excluded 1-49 px, >=4 positive incl. >=2 with 200-1500 lesion px) and whose E7_ls OOF top-2 slices are both
@@ -24,7 +24,12 @@ from PIL import Image
 
 import prepare_data as pdp
 
-OUT = Path("/workspace/dinov3_mosmed")
+BASE_DIR = Path(__file__).resolve().parent.parent  # dinov3_mosmed/ (scripts live in dinov3_mosmed/scripts/)
+SPLITS_DIR = BASE_DIR / "splits"            # train/CV + held-out study lists, slice table
+RESULTS_DIR = BASE_DIR / "results"          # summary tables / held-out results
+OOF_DIR = RESULTS_DIR / "oof_preds"         # out-of-fold slice predictions per experiment
+FIG_DIR = BASE_DIR / "figures"
+OUT = BASE_DIR                              # root: gitignored cache_slices/, checkpoints/, *.npz, logs
 CAT_COLORS = {"dropped": "#5c6370", "clean": "#3fa7d6", "excluded": "#f4b942", "pathology": "#e5484d"}
 CAT_LABELS = {"dropped": f"Dropped (lung < {pdp.MIN_LUNG_PX} px: neck/abdomen tips)",
               "clean": "Clean lung (label 0, 0 lesion px)",
@@ -34,7 +39,7 @@ BG, PANEL, FG = "#0f1115", "#171a21", "#e6e6e6"
 
 
 def load_study(sid):
-    st = pd.read_csv(OUT / "train_cv_studies.csv").set_index("study_id")
+    st = pd.read_csv(SPLITS_DIR / "train_cv_studies.csv").set_index("study_id")
     r = st.loc[sid]
     assert r.source_group == "masked_ct1", "pick a masked CT-1 study"
     ct_img = nib.load(r.ct_path)
@@ -47,7 +52,7 @@ def load_study(sid):
                    np.where(path_px == 0, "clean",
                             np.where(path_px < pdp.MIN_POS_PATH_PX, "excluded", "pathology")))
     box_v = pdp.box_to_view(pdp.roi_box(lung.any(2)), ct_img.shape[1])
-    oof = pd.read_csv(OUT / "E7_ls_oof_preds.csv")
+    oof = pd.read_csv(OOF_DIR / "E7_ls_oof_preds.csv")
     oof = oof[oof.study_id == sid].set_index("z_idx").prob
     return dict(sid=sid, fold=int(r.fold), win=win, lung=lung, path=path, lung_px=lung_px, path_px=path_px, cat=cat,
                 box_v=box_v, prob=oof)
@@ -188,7 +193,8 @@ def main():
             a_raw.text(0, 1.12, "C. Ground-glass close-up around the lesion: raw CT (left) vs radiologist contour (right)",
                        transform=a_raw.transAxes, fontsize=14.5, fontweight="bold", color="white")
 
-    fig.savefig(OUT / "slice_walkthrough.png", dpi=150, facecolor=BG)
+    FIG_DIR.mkdir(exist_ok=True)
+    fig.savefig(FIG_DIR / "slice_walkthrough.png", dpi=150, facecolor=BG)
     plt.close(fig)
 
     c = pd.Series(S["cat"]).value_counts()

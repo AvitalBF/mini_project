@@ -1,8 +1,8 @@
 """E0 baseline: frozen DINOv3 ViT-B/16 (timm, LVD-1689M) slice embeddings + 5-fold logistic regression.
 
-Run:  OMP_NUM_THREADS=2 OPENBLAS_NUM_THREADS=2 nice -n 10 python run_e0.py
-Inputs:  train_cv_slices.csv + cache_slices/*.npy (from prepare_data.py)
-Outputs: e0_features.npz (embeddings + slice keys), e0_oof_preds.csv (out-of-fold slice probabilities)
+Run (from dinov3_mosmed/):  OMP_NUM_THREADS=2 OPENBLAS_NUM_THREADS=2 nice -n 10 python scripts/run_e0.py
+Inputs:  splits/train_cv_slices.csv + cache_slices/*.npy (from prepare_data.py)
+Outputs: e0_features.npz (root, gitignored), results/oof_preds/e0_oof_preds.csv (out-of-fold slice probabilities)
 """
 import subprocess
 import sys
@@ -19,7 +19,12 @@ from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import StandardScaler
 from torch.utils.data import DataLoader, Dataset
 
-OUT = Path("/workspace/dinov3_mosmed")
+BASE_DIR = Path(__file__).resolve().parent.parent  # dinov3_mosmed/ (scripts live in dinov3_mosmed/scripts/)
+SPLITS_DIR = BASE_DIR / "splits"            # train/CV + held-out study lists, slice table
+RESULTS_DIR = BASE_DIR / "results"          # summary tables / held-out results
+OOF_DIR = RESULTS_DIR / "oof_preds"         # out-of-fold slice predictions per experiment
+FIG_DIR = BASE_DIR / "figures"
+OUT = BASE_DIR                              # root: gitignored cache_slices/, checkpoints/, *.npz, logs
 MODEL = "vit_base_patch16_dinov3.lvd1689m"
 BATCH, WORKERS, MIN_FREE_GB = 32, 2, 6.0
 MEAN = torch.tensor([0.485, 0.456, 0.406]).view(3, 1, 1)
@@ -67,12 +72,13 @@ def main():
     if free < MIN_FREE_GB:
         sys.exit(f"STOP: only {free:.1f} GB free VRAM ({status}); need >= {MIN_FREE_GB} GB. GPU not used.")
 
-    sl = pd.read_csv(OUT / "train_cv_slices.csv")
+    sl = pd.read_csv(SPLITS_DIR / "train_cv_slices.csv")
     feats, peak = extract(sl.npy_path)
     np.savez_compressed(OUT / "e0_features.npz", features=feats.astype(np.float32), study_id=sl.study_id.values,
                         z_idx=sl.z_idx.values, label=sl.label.values, fold=sl.fold.values, model=MODEL)
     t_feat = time.time() - t0
 
+    OOF_DIR.mkdir(parents=True, exist_ok=True)
     sl["prob"] = np.nan
     fold_auc = []
     for k in sorted(sl.fold.unique()):
@@ -87,7 +93,7 @@ def main():
     rel = (sl.z_idx - sl.lung_z_min) / (sl.lung_z_max - sl.lung_z_min).clip(lower=1)
     sl["mid_lung"] = (rel >= MID_LO) & (rel <= MID_HI)
     sl[["study_id", "fold", "z_idx", "label", "source_group", "lung_px", "pathology_px", "mid_lung", "prob"]].to_csv(
-        OUT / "e0_oof_preds.csv", index=False)
+        OOF_DIR / "e0_oof_preds.csv", index=False)
 
     pos = sl.label == 1
     neg_ct0 = (sl.label == 0) & (sl.source_group == "ct0")

@@ -1,7 +1,7 @@
 """Step 4: E1-E6 parameter-efficient fine-tuning sweep of DINOv3 ViT-B/16 on cached MosMedData lung slices.
 
-Run:  OMP_NUM_THREADS=2 nice -n 10 python train_peft.py --exp all          (E1..E6 sequentially)
-      python train_peft.py --exp E5 --smoke                                 (1 fold, 1 epoch, nothing saved)
+Run:  OMP_NUM_THREADS=2 nice -n 10 python scripts/train_peft.py --exp all          (E1..E6 sequentially)
+      python scripts/train_peft.py --exp E5 --smoke                                 (1 fold, 1 epoch, nothing saved)
 
 Experiments (all with a new nn.Linear(768, 1) head):
   E1  frozen backbone, head only
@@ -9,11 +9,12 @@ Experiments (all with a new nn.Linear(768, 1) head):
   E3  all LayerNorms of the backbone
   E4-E6  LoRA r=1/2/4 (alpha=2r, dropout 0.1) on attn.qkv + attn.proj of blocks.10/11, + E2's LayerNorms
 
-Uses the fixed folds of train_cv_slices.csv. Early stopping and checkpoint selection use the validation fold's
+Uses the fixed folds of splits/train_cv_slices.csv. Early stopping and checkpoint selection use the validation fold's
 slice ROC-AUC (the same fold that produces the OOF predictions) -> OOF metrics are optimistically biased
 by best-epoch selection; compare experiments to each other, and confirm on the held-out test set.
 
-Outputs: checkpoints/{exp}_fold{f}.pt (trainable params + head only), {exp}_oof_preds.csv, peft_results.csv.
+Outputs: checkpoints/{exp}_fold{f}.pt (trainable params + head only), results/oof_preds/{exp}_oof_preds.csv,
+results/peft_results.csv.
 """
 import argparse
 import math
@@ -33,7 +34,12 @@ from sklearn.metrics import roc_auc_score
 from torch.utils.data import DataLoader, Dataset
 from torchvision.transforms import v2
 
-OUT = Path("/workspace/dinov3_mosmed")
+BASE_DIR = Path(__file__).resolve().parent.parent  # dinov3_mosmed/ (scripts live in dinov3_mosmed/scripts/)
+SPLITS_DIR = BASE_DIR / "splits"            # train/CV + held-out study lists, slice table
+RESULTS_DIR = BASE_DIR / "results"          # summary tables / held-out results
+OOF_DIR = RESULTS_DIR / "oof_preds"         # out-of-fold slice predictions per experiment
+FIG_DIR = BASE_DIR / "figures"
+OUT = BASE_DIR                              # root: gitignored cache_slices/, checkpoints/, *.npz, logs
 CKPT = OUT / "checkpoints"
 MODEL = "vit_base_patch16_dinov3.lvd1689m"
 SEED = 42
@@ -281,7 +287,7 @@ def run_exp(exp, sl, log):
     oof = pd.concat(oof).sort_values(["study_id", "z_idx"]).reset_index(drop=True)
     assert len(oof) == len(sl) and oof.prob.notna().all()
     oof[["study_id", "fold", "z_idx", "label", "source_group", "lung_px", "pathology_px", "mid_lung", "prob"]].to_csv(
-        OUT / f"{exp}_oof_preds.csv", index=False)
+        OOF_DIR / f"{exp}_oof_preds.csv", index=False)
     m = metrics(oof)
     row = {"exp": exp, "trainable_params": n_train, **m,
            "fold_aucs": " ".join(f"{x:.4f}" for x in faucs), "best_epochs": " ".join(map(str, eps)),
@@ -303,7 +309,7 @@ def main():
         sys.exit(f"STOP: only {free:.1f} GB free VRAM ({status}); need >= {MIN_FREE_GB} GB. GPU not used.")
     print(f"GPU: {status} | threads {torch.get_num_threads()}", flush=True)
 
-    sl = pd.read_csv(OUT / "train_cv_slices.csv")
+    sl = pd.read_csv(SPLITS_DIR / "train_cv_slices.csv")
     rel = (sl.z_idx - sl.lung_z_min) / (sl.lung_z_max - sl.lung_z_min).clip(lower=1)
     sl["mid_lung"] = (rel >= 0.2) & (rel <= 0.8)
     exps = list(EXPS) if args.exp == "all" else [args.exp]
@@ -322,8 +328,9 @@ def main():
               f"peak {torch.cuda.max_memory_allocated() / 1e9:.2f} GB")
         return
 
-    CKPT.mkdir(exist_ok=True)
-    res_path = OUT / "peft_results.csv"
+    for d in (CKPT, OOF_DIR):
+        d.mkdir(parents=True, exist_ok=True)
+    res_path = RESULTS_DIR / "peft_results.csv"
     rows = []
     for e in exps:
         rows.append(run_exp(e, sl, log))
@@ -332,7 +339,7 @@ def main():
         pd.concat([prev, pd.DataFrame(rows)]).sort_values("exp").to_csv(res_path, index=False)
 
     # ---- final comparison table incl. E0 (frozen features + logistic regression)
-    e0 = pd.read_csv(OUT / "e0_oof_preds.csv")
+    e0 = pd.read_csv(OOF_DIR / "e0_oof_preds.csv")
     res = pd.read_csv(res_path)
     table = [{"exp": "E0", "trainable_params": 769, **metrics(e0)}] + res.to_dict("records")
     print("\n| Exp | Trainable Params | Slice AUC | Mid-Lung AUC | Scan Max AUC | Scan Top-2 AUC | Scan Top-3 AUC |")

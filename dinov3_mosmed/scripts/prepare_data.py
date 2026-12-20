@@ -1,14 +1,14 @@
 """Steps 2-3 of the slice-level DINOv3 MosMedData experiment: patient-level split + lung-ROI slice cache.
 
 Low footprint by design: strictly sequential (one study in memory at a time), CPU only, no GPU.
-Run:  OMP_NUM_THREADS=2 OPENBLAS_NUM_THREADS=2 nice -n 10 python prepare_data.py
+Run (from dinov3_mosmed/):  OMP_NUM_THREADS=2 OPENBLAS_NUM_THREADS=2 nice -n 10 python scripts/prepare_data.py
 
-Outputs (all under /workspace/dinov3_mosmed/):
-  train_cv_studies.csv      100 studies (50 masked CT-1 + 50 random CT-0) with 5-fold StratifiedGroupKFold fold ids
-  heldout_test_studies.csv  every other MosMedData study (study_id, ct_class, label: 0=CT-0, 1=CT-1..4)
-  train_cv_slices.csv       one row per kept lung slice (label, lung/pathology pixel counts, ROI box, npy path)
+Outputs (relative to dinov3_mosmed/):
+  splits/train_cv_studies.csv      100 studies (50 masked CT-1 + 50 random CT-0) with 5-fold StratifiedGroupKFold fold ids
+  splits/heldout_test_studies.csv  every other MosMedData study (study_id, ct_class, label: 0=CT-0, 1=CT-1..4)
+  splits/train_cv_slices.csv       one row per kept lung slice (label, lung/pathology pixel counts, ROI box, npy path)
   cache_slices/*.npy        256x256 uint8 lung-window ROI crops
-  sanity_grid.png           4 positive (red pathology contour) + 4 negative slices
+  figures/sanity_grid.png           4 positive (red pathology contour) + 4 negative slices
 
 Orientation: volumes are LAS (x=L, y=A, z=S). A slice arr[:, :, z] is shown as arr[:, :, z].T[::-1]
 (rows = anterior at top, columns = patient left on image right, i.e. radiological view).
@@ -42,7 +42,12 @@ OUT_SIZE = 256
 
 DATA = Path("/workspace/mosmed_full_data/mosmed_data_unzipped")
 TS_DIR = Path("/workspace/totalseg_outputs/MosMedData")
-OUT = Path("/workspace/dinov3_mosmed")
+BASE_DIR = Path(__file__).resolve().parent.parent  # dinov3_mosmed/ (scripts live in dinov3_mosmed/scripts/)
+SPLITS_DIR = BASE_DIR / "splits"            # train/CV + held-out study lists, slice table
+RESULTS_DIR = BASE_DIR / "results"          # summary tables / held-out results
+OOF_DIR = RESULTS_DIR / "oof_preds"         # out-of-fold slice predictions per experiment
+FIG_DIR = BASE_DIR / "figures"
+OUT = BASE_DIR                              # root: gitignored cache_slices/, checkpoints/, *.npz, logs
 CACHE = OUT / "cache_slices"
 
 
@@ -112,8 +117,8 @@ def build_split():
     assert not overlap and len(tr) + len(te) == len(st), overlap
 
     tr[["study_id", "ct_class", "label", "source_group", "fold", "ct_path", "mask_path"]].to_csv(
-        OUT / "train_cv_studies.csv", index=False)
-    te.to_csv(OUT / "heldout_test_studies.csv", index=False)
+        SPLITS_DIR / "train_cv_studies.csv", index=False)
+    te.to_csv(SPLITS_DIR / "heldout_test_studies.csv", index=False)
     return tr, te
 
 
@@ -191,7 +196,7 @@ def sanity_grid(sl, tr):
     fig.suptitle("Top: positives (red = pathology mask). Bottom: negatives (2x CT-0, 2x masked CT-1). "
                  "Lung window [-1350,150] HU, ROI crop 256x256", fontsize=11)
     fig.tight_layout(h_pad=2.5)
-    fig.savefig(OUT / "sanity_grid.png", dpi=110)
+    fig.savefig(FIG_DIR / "sanity_grid.png", dpi=110)
     plt.close(fig)
     del rng
 
@@ -207,7 +212,8 @@ def resources():
 
 def main():
     t0 = time.time()
-    CACHE.mkdir(parents=True, exist_ok=True)
+    for d in (CACHE, SPLITS_DIR, FIG_DIR):
+        d.mkdir(parents=True, exist_ok=True)
     tr, te = build_split()
 
     for f in CACHE.glob("*.npy"):  # regenerate the cache from scratch (old crops / thresholds)
@@ -223,7 +229,7 @@ def main():
         if i % 20 == 0:
             print(f"  [{i}/{len(tr)}] {time.time() - t0:.0f}s", flush=True)
     sl = pd.DataFrame(all_rows)
-    sl.to_csv(OUT / "train_cv_slices.csv", index=False)
+    sl.to_csv(SPLITS_DIR / "train_cv_slices.csv", index=False)
     sanity_grid(sl, tr)
 
     # leakage checks

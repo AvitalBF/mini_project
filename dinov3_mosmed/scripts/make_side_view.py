@@ -1,7 +1,7 @@
-"""Side / front view of the axial slicing for the walkthrough study (companion to slice_walkthrough.png).
+"""Side / front view of the axial slicing for the walkthrough study (companion to figures/slice_walkthrough.png).
 
-Run:  python make_side_view.py [--study study_0292]
-Output: slice_side_view.png
+Run (from dinov3_mosmed/):  python scripts/make_side_view.py [--study study_0292]
+Output: figures/slice_side_view.png
 
 Sagittal and coronal planes pass through the centroid of the largest 3D lesion (radiologist mask, 26-connected).
 Panels use true physical proportions (voxel spacing) and share one vertical axis = axial slice index z,
@@ -24,7 +24,12 @@ from scipy import ndimage
 import make_slice_example as mse
 import prepare_data as pdp
 
-OUT = Path("/workspace/dinov3_mosmed")
+BASE_DIR = Path(__file__).resolve().parent.parent  # dinov3_mosmed/ (scripts live in dinov3_mosmed/scripts/)
+SPLITS_DIR = BASE_DIR / "splits"            # train/CV + held-out study lists, slice table
+RESULTS_DIR = BASE_DIR / "results"          # summary tables / held-out results
+OOF_DIR = RESULTS_DIR / "oof_preds"         # out-of-fold slice predictions per experiment
+FIG_DIR = BASE_DIR / "figures"
+OUT = BASE_DIR                              # root: gitignored cache_slices/, checkpoints/, *.npz, logs
 COLORS = {"dropped": "#7a808c", "clean": "#3ecf6e", "excluded": "#f5a524", "pathology": "#ef4444"}
 LABELS = {"dropped": f"Dropped (lung < {pdp.MIN_LUNG_PX} px)", "clean": "Clean lung (label 0)",
           "excluded": "Excluded (1-49 lesion px)", "pathology": "Pathology (label 1, >= 50 px)"}
@@ -37,7 +42,7 @@ def main():
     ap.add_argument("--study", default="study_0292")
     args = ap.parse_args()
     S = mse.load_study(args.study)
-    st = pd.read_csv(OUT / "train_cv_studies.csv").set_index("study_id")
+    st = pd.read_csv(SPLITS_DIR / "train_cv_studies.csv").set_index("study_id")
     dx, dy, dz = (float(v) for v in nib.load(st.loc[args.study, "ct_path"]).header.get_zooms()[:3])
     win, lung, path, cat, prob = S["win"], S["lung"], S["path"], S["cat"], S["prob"]
     nx, ny, nz = win.shape
@@ -155,7 +160,8 @@ def main():
     fig.text(0.5, 1 - 0.75 / Hf, f"True proportions (voxel {dx:.2f} × {dy:.2f} × {dz:.0f} mm) · each dashed band = one "
              f"8 mm axial slice · largest lesion spans z={zs_les.min()}-{zs_les.max()} ({int(sizes.max())} voxels)",
              ha="center", va="top", fontsize=11.5, color=SUB)
-    fig.savefig(OUT / "slice_side_view.png", dpi=150, facecolor=BG)
+    FIG_DIR.mkdir(exist_ok=True)
+    fig.savefig(FIG_DIR / "slice_side_view.png", dpi=150, facecolor=BG)
     plt.close(fig)
 
     clean_z = np.where(cat == "clean")[0]

@@ -1,8 +1,8 @@
 """Step 5: held-out evaluation of E7_ls (pre-declared primary, rule = Top-2 Mean) + E0, E3_30ep, E6_30ep, E7_combo
-on every study in heldout_test_studies.csv (CT-1..4 = positive, CT-0 = negative).
+on every study in splits/heldout_test_studies.csv (CT-1..4 = positive, CT-0 = negative).
 
-Run:  OMP_NUM_THREADS=2 nohup nice -n 10 python eval_heldout.py > step5.log 2>&1
-      python eval_heldout.py --smoke     (equivalence checks + 5 held-out studies, nothing saved)
+Run (from dinov3_mosmed/):  OMP_NUM_THREADS=2 nohup nice -n 10 python scripts/eval_heldout.py > step5.log 2>&1
+      python scripts/eval_heldout.py --smoke     (equivalence checks + 5 held-out studies, nothing saved)
 
 - Each study is read once; lung slices are preprocessed on the fly with prepare_data.py's own functions/constants
   (TotalSegmentator lobes 10-14, lung area >= MIN_LUNG_PX, square 3D x-y lung box +15% padded with air, window
@@ -12,9 +12,10 @@ Run:  OMP_NUM_THREADS=2 nohup nice -n 10 python eval_heldout.py > step5.log 2>&1
   and E6 (LN only in blocks 10-11) are reproduced exactly. 5 fold models per experiment, sigmoid probs averaged.
 - E0: separate bf16 frozen backbone (as run_e0.py); the 5 fold StandardScaler+LogReg models are refit on e0_features.npz
   (deterministic lbfgs), probabilities averaged.
-- Thresholds for E7_ls binary metrics are locked on E7_ls_oof_preds.csv (scan-level Top-2 of OOF slice probs).
+- Thresholds for E7_ls binary metrics are locked on results/oof_preds/E7_ls_oof_preds.csv (scan-level Top-2 of OOF slice probs).
 
-Outputs: step5_heldout_scan_preds.csv, step5_e7_ls_slice_preds.csv, step5_summary.json
+Outputs: results/step5_heldout_scan_preds.csv, results/step5_summary.json,
+         step5_e7_ls_slice_preds.csv (root, gitignored: 4.5 MB)
 """
 import argparse
 import gc
@@ -39,7 +40,12 @@ import prepare_data as pdp
 import train_peft as tp
 import train_peft_4b as t4
 
-OUT = Path("/workspace/dinov3_mosmed")
+BASE_DIR = Path(__file__).resolve().parent.parent  # dinov3_mosmed/ (scripts live in dinov3_mosmed/scripts/)
+SPLITS_DIR = BASE_DIR / "splits"            # train/CV + held-out study lists, slice table
+RESULTS_DIR = BASE_DIR / "results"          # summary tables / held-out results
+OOF_DIR = RESULTS_DIR / "oof_preds"         # out-of-fold slice predictions per experiment
+FIG_DIR = BASE_DIR / "figures"
+OUT = BASE_DIR                              # root: gitignored cache_slices/, checkpoints/, *.npz, logs
 PEFT_EXPS = ["E3_30ep", "E6_30ep", "E7_combo", "E7_ls"]
 MODELS = ["E0"] + PEFT_EXPS
 PRIMARY = "E7_ls"
@@ -192,9 +198,9 @@ def oof_scan(df, name):
 # ----------------------------------------------------------------------------------------------------- main
 def smoke_checks(bank, e0):
     """(1) on-the-fly preprocessing == cached .npy; (2) shared-bank predictions == stored OOF predictions."""
-    sl = pd.read_csv(OUT / "train_cv_slices.csv")
-    st = pd.read_csv(OUT / "train_cv_studies.csv").set_index("study_id")
-    oofs = {"E0": pd.read_csv(OUT / "e0_oof_preds.csv")} | {e: pd.read_csv(OUT / f"{e}_oof_preds.csv") for e in PEFT_EXPS}
+    sl = pd.read_csv(SPLITS_DIR / "train_cv_slices.csv")
+    st = pd.read_csv(SPLITS_DIR / "train_cv_studies.csv").set_index("study_id")
+    oofs = {"E0": pd.read_csv(OOF_DIR / "e0_oof_preds.csv")} | {e: pd.read_csv(OOF_DIR / f"{e}_oof_preds.csv") for e in PEFT_EXPS}
     sids = [sl[sl.source_group == "masked_ct1"].study_id.iloc[0], sl[sl.source_group == "ct0"].study_id.iloc[0]]
     for sid in sids:
         zs, _, u8, _ = preprocess(st.loc[sid, "ct_path"], sid)
@@ -229,8 +235,8 @@ def main():
     if args.smoke:
         smoke_checks(bank, e0)
 
-    te = pd.read_csv(OUT / "heldout_test_studies.csv")
-    assert not set(te.study_id) & set(pd.read_csv(OUT / "train_cv_studies.csv").study_id)
+    te = pd.read_csv(SPLITS_DIR / "heldout_test_studies.csv")
+    assert not set(te.study_id) & set(pd.read_csv(SPLITS_DIR / "train_cv_studies.csv").study_id)
     if args.smoke:
         te = te.groupby("ct_class").head(1).head(5)
 
@@ -262,7 +268,8 @@ def main():
         print(sc[["study_id", "ct_class", "n_slices"] + [f"{m}_Top-2" for m in MODELS]].round(3).to_string(index=False))
         print(f"smoke OK in {time.time() - t0:.0f}s, peak VRAM {torch.cuda.max_memory_allocated() / 1e9:.2f} GB")
         return
-    sc.to_csv(OUT / "step5_heldout_scan_preds.csv", index=False)
+    RESULTS_DIR.mkdir(parents=True, exist_ok=True)
+    sc.to_csv(RESULTS_DIR / "step5_heldout_scan_preds.csv", index=False)
     pd.DataFrame(slice_rows).to_csv(OUT / "step5_e7_ls_slice_preds.csv", index=False)
 
     # ---------------------------------------------------------------- metrics
@@ -271,7 +278,7 @@ def main():
                "primary": {"model": PRIMARY, "rule": "Top-2"}, "n_boot": N_BOOT, "models": {}}
     y = sc.label.values
     for m in MODELS:
-        oof = pd.read_csv(OUT / ("e0_oof_preds.csv" if m == "E0" else f"{m}_oof_preds.csv"))
+        oof = pd.read_csv(OOF_DIR / ("e0_oof_preds.csv" if m == "E0" else f"{m}_oof_preds.csv"))
         yo, so = oof_scan(oof, "Top-2")
         d = {"cv_top2_auc": float(auc_fast(yo, so)), "heldout": {}, "per_severity_top2": {}}
         for a in AGGS:
@@ -284,7 +291,7 @@ def main():
         summary["models"][m] = d
 
     # E7_ls binary metrics with thresholds locked on its CV OOF scan-level Top-2 scores
-    oof = pd.read_csv(OUT / "E7_ls_oof_preds.csv")
+    oof = pd.read_csv(OOF_DIR / "E7_ls_oof_preds.csv")
     yo, so = oof_scan(oof, "Top-2")
     cand = np.unique(so.values)
     j = [((so >= t) & (yo == 1)).sum() / (yo == 1).sum() + ((so < t) & (yo == 0)).sum() / (yo == 0).sum() - 1 for t in cand]
@@ -299,7 +306,7 @@ def main():
           if g.label.nunique() == 2]
     summary["E7_ls_within_scan_slice_auc_cv"] = {"mean": float(np.mean(ws)), "std": float(np.std(ws)), "n_scans": len(ws)}
     summary["runtime_min"] = round((time.time() - t0) / 60, 1)
-    json.dump(summary, open(OUT / "step5_summary.json", "w"), indent=2)
+    json.dump(summary, open(RESULTS_DIR / "step5_summary.json", "w"), indent=2)
 
     # ---------------------------------------------------------------- compact table
     print(f"\nHeld-out: {len(sc)} studies {summary['class_counts']} | flagged {len(summary['flagged_studies'])} | "

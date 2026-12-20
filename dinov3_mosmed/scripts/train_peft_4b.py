@@ -1,7 +1,7 @@
 """Step 4B: 30-epoch + regularization sweep (same 5 folds / seed / data / augmentations / eval as train_peft.py).
 
-Run:  OMP_NUM_THREADS=2 nice -n 10 python train_peft_4b.py --exp all
-      python train_peft_4b.py --exp E7_focal --smoke        (fold 0, 1 epoch, nothing saved; checks finite loss/grads)
+Run:  OMP_NUM_THREADS=2 nice -n 10 python scripts/train_peft_4b.py --exp all
+      python scripts/train_peft_4b.py --exp E7_focal --smoke        (fold 0, 1 epoch, nothing saved; checks finite loss/grads)
 
 Changes vs train_peft.py: max 30 epochs, patience 6 (val slice AUC), cosine LR with 2-epoch warmup, and the
 train-fold slice AUC (no augmentation) is recorded at each fold's best epoch to inspect the train-val gap.
@@ -16,8 +16,8 @@ Experiments (lr: head 1e-3, LN/LoRA 1e-4; weighted BCE with the fold's pos_weigh
   E7_ls       E7_combo + Dropout(0.3) + label smoothing 0.05 (targets 0.05/0.95)
   E7_focal    E7_combo + Dropout(0.3) + binary focal loss (gamma 2, alpha = fold neg fraction)
 
-Outputs (new names only; E1-E6 files untouched): checkpoints/{exp}_fold{f}.pt, {exp}_oof_preds.csv,
-peft_4b_results.csv.
+Outputs (new names only; E1-E6 files untouched): checkpoints/{exp}_fold{f}.pt,
+results/oof_preds/{exp}_oof_preds.csv, results/peft_4b_results.csv.
 """
 import argparse
 import math
@@ -34,6 +34,7 @@ import torch.nn.functional as F
 import train_peft as tp  # dataset, augmentations, loaders, metrics, seeding, prediction helpers
 
 OUT, CKPT = tp.OUT, tp.CKPT
+SPLITS_DIR, RESULTS_DIR, OOF_DIR = tp.SPLITS_DIR, tp.RESULTS_DIR, tp.OOF_DIR
 SEED = tp.SEED
 MAX_EPOCHS, PATIENCE, WARMUP_EPOCHS = 30, 6, 2
 LR_HEAD, LR_BACKBONE = 1e-3, 1e-4
@@ -49,7 +50,7 @@ EXPS = {
     "E7_ls": {**BASE, "drop": 0.3, "ls": 0.05},
     "E7_focal": {**BASE, "drop": 0.3, "focal": True},
 }
-RESULTS = OUT / "peft_4b_results.csv"
+RESULTS = RESULTS_DIR / "peft_4b_results.csv"
 
 
 class Net(nn.Module):
@@ -197,7 +198,7 @@ def run_exp(exp, sl, log):
     oof = pd.concat(oof).sort_values(["study_id", "z_idx"]).reset_index(drop=True)
     assert len(oof) == len(sl) and oof.prob.notna().all()
     oof[["study_id", "fold", "z_idx", "label", "source_group", "lung_px", "pathology_px", "mid_lung", "prob"]].to_csv(
-        OUT / f"{exp}_oof_preds.csv", index=False)
+        OOF_DIR / f"{exp}_oof_preds.csv", index=False)
     m = tp.metrics(oof)
     row = {"exp": exp, "trainable_params": n_train,
            "avg_best_epoch": np.mean([b["epoch"] + 1 for b in bests]),  # 1-based epochs
@@ -224,7 +225,7 @@ def main():
         sys.exit(f"STOP: only {free:.1f} GB free VRAM ({status}); need >= {MIN_FREE_GB} GB. GPU not used.")
     print(f"GPU: {status} | threads {torch.get_num_threads()}", flush=True)
 
-    sl = pd.read_csv(OUT / "train_cv_slices.csv")
+    sl = pd.read_csv(SPLITS_DIR / "train_cv_slices.csv")
     rel = (sl.z_idx - sl.lung_z_min) / (sl.lung_z_max - sl.lung_z_min).clip(lower=1)
     sl["mid_lung"] = (rel >= 0.2) & (rel <= 0.8)
     exps = list(EXPS) if args.exp == "all" else [args.exp]
@@ -244,7 +245,8 @@ def main():
               f"train AUC {b['train_auc']:.4f}, {time.time() - t:.0f}s, peak {torch.cuda.max_memory_allocated() / 1e9:.2f} GB")
         return
 
-    CKPT.mkdir(exist_ok=True)
+    for d in (CKPT, OOF_DIR):
+        d.mkdir(parents=True, exist_ok=True)
     rows = []
     for e in exps:
         rows.append(run_exp(e, sl, log))
