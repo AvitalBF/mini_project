@@ -1,0 +1,11 @@
+{
+  "model": "E0",
+  "mode": "25d",
+  "val_slice_auc": 0.7820095383266726,
+  "n_train_slices": 85927,
+  "n_train_pos": 4866,
+  "n_val_slices": 18281,
+  "lr_iters": 218,
+  "embed_s": 63,
+  "total_s": 67
+}

@@ -1,0 +1,18 @@
+# Heavy / regenerable artifacts (never commit raw CTs, caches or weights)
+cache_slices/
+cache_meta/
+checkpoints/
+features_*.npz
+*.npy
+*.npz
+*.pt
+*.pth
+*.ckpt
+*.safetensors
+*.nii
+*.nii.gz
+*.zip
+*.log
+*_smoke.*
+__pycache__/
+*.pyc

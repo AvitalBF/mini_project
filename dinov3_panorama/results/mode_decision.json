@@ -1,0 +1,8 @@
+{
+  "rule": "E3 val slice ROC-AUC (test never used)",
+  "E3_val_slice_auc": {
+    "2d": 0.8372128963871496,
+    "25d": 0.833029043095936
+  },
+  "winner": "2d"
+}

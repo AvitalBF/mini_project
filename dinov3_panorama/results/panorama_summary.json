@@ -1,0 +1,1177 @@
+{
+  "protocol": "Final evaluation on the held-out PANORAMA test split (331 studies) for E0 (2D, 2.5D), E3 (2D, 2.5D), E7_ls (winner).\n\nRun (from dinov3_panorama/):  OMP_NUM_THREADS=2 nice -n 10 python scripts/eval_test.py [--smoke]\n\nProtocol (everything chosen on VAL only, then frozen):\n  - scan aggregation rule per model = best val scan ROC-AUC among Max / Top-2 / Top-3 / Top-5 / MeanPool / GeMPool(p=3)\n  - binary thresholds on that rule: Youden's J and >= 90% sensitivity, both on val scan scores\nTest (CT studies, PDAC vs non-PDAC, incl. automatic-mask PDAC):\n  - scan ROC-AUC for every rule with 5,000 patient-level bootstrap 95% CIs; binary metrics at the val thresholds\n  - localization on MANUAL-mask PDAC test studies only: within-scan slice ROC-AUC (label 1 vs 0, -1 excluded) and\n    P@K (K = 1, 3, 5; a hit = a top-K slice with lesion_px > 0), mean over studies with study-bootstrap CIs\n  - shortcut audit: slice AUC positives vs same-patient negatives (manual PDAC studies) and vs non-PDAC negatives;\n    scanner breakdown (counts per class, per-scanner scan AUC where both classes have >= 5 studies)",
+  "n_boot": 5000,
+  "input_mode_decision": {
+    "rule": "E3 val slice ROC-AUC (test never used)",
+    "E3_val_slice_auc": {
+      "2d": 0.8372128963871496,
+      "25d": 0.833029043095936
+    },
+    "winner": "2d"
+  },
+  "models": {
+    "E0_2d": {
+      "val_scan_auc_by_rule": {
+        "Max": 0.7999134199134199,
+        "Top-2": 0.8035497835497836,
+        "Top-3": 0.802943722943723,
+        "Top-5": 0.7991341991341991,
+        "MeanPool": 0.8147619047619048,
+        "GeMPool": 0.8102164502164502
+      },
+      "chosen_rule": "MeanPool",
+      "test_scan_auc": {
+        "Max": {
+          "auc": 0.8444155844155844,
+          "ci95": [
+            0.7980630574283223,
+            0.8866885602662302
+          ]
+        },
+        "Top-2": {
+          "auc": 0.8519047619047619,
+          "ci95": [
+            0.8069369830925097,
+            0.8928893403730743
+          ]
+        },
+        "Top-3": {
+          "auc": 0.8593073593073594,
+          "ci95": [
+            0.8152092883379921,
+            0.8993115402733886
+          ]
+        },
+        "Top-5": {
+          "auc": 0.8658874458874459,
+          "ci95": [
+            0.8226942804535889,
+            0.90582805101434
+          ]
+        },
+        "MeanPool": {
+          "auc": 0.8691341991341991,
+          "ci95": [
+            0.8259550065404025,
+            0.9097251503477041
+          ]
+        },
+        "GeMPool": {
+          "auc": 0.8703463203463203,
+          "ci95": [
+            0.8280536740819229,
+            0.9098098263469038
+          ]
+        }
+      },
+      "test_primary": {
+        "auc": 0.8691341991341991,
+        "ci95": [
+          0.8259550065404025,
+          0.9097251503477041
+        ]
+      },
+      "thresholds_from_val": {
+        "youden": 0.35396367485880953,
+        "sens90": 0.14866855510526314
+      },
+      "test_binary": {
+        "youden": {
+          "threshold": 0.35396367485880953,
+          "sensitivity": 0.78,
+          "specificity": 0.7922077922077922,
+          "balanced_acc": 0.7861038961038962,
+          "f1": 0.6902654867256637,
+          "TP": 78,
+          "FP": 48,
+          "TN": 183,
+          "FN": 22
+        },
+        "sens90": {
+          "threshold": 0.14866855510526314,
+          "sensitivity": 0.96,
+          "specificity": 0.47186147186147187,
+          "balanced_acc": 0.7159307359307359,
+          "f1": 0.6037735849056604,
+          "TP": 96,
+          "FP": 122,
+          "TN": 109,
+          "FN": 4
+        }
+      },
+      "localization_manual_pdac_test": {
+        "n_studies": 71,
+        "within_scan_slice_auc": {
+          "mean": 0.5867102867201318,
+          "n": 71,
+          "ci95": [
+            0.5363616038043565,
+            0.6352457693173876
+          ]
+        },
+        "P@1": {
+          "mean": 0.3380281690140845,
+          "n": 71,
+          "ci95": [
+            0.22535211267605634,
+            0.4507042253521127
+          ]
+        },
+        "P@3": {
+          "mean": 0.34741784037558676,
+          "n": 71,
+          "ci95": [
+            0.2676056338028169,
+            0.4319248826291079
+          ]
+        },
+        "P@5": {
+          "mean": 0.36338028169014086,
+          "n": 71,
+          "ci95": [
+            0.2901408450704225,
+            0.43943661971830983
+          ]
+        }
+      },
+      "shortcut_audit": {
+        "slice_auc_pos_vs_same_patient_negs": 0.6185933785904383,
+        "slice_auc_pos_vs_nonpdac_negs": 0.8378822024067794,
+        "n_pos_slices": 1092,
+        "n_same_patient_neg": 3401,
+        "n_nonpdac_neg_slices": 13651,
+        "scanner_breakdown_test": {
+          "Canon Medical Systems": {
+            "n_pdac": 1,
+            "n_non_pdac": 0,
+            "scan_auc": null
+          },
+          "GE MEDICAL SYSTEMS": {
+            "n_pdac": 8,
+            "n_non_pdac": 3,
+            "scan_auc": null
+          },
+          "Philips": {
+            "n_pdac": 35,
+            "n_non_pdac": 10,
+            "scan_auc": 0.6857142857142857
+          },
+          "SIEMENS": {
+            "n_pdac": 24,
+            "n_non_pdac": 113,
+            "scan_auc": 0.831858407079646
+          },
+          "TOSHIBA": {
+            "n_pdac": 24,
+            "n_non_pdac": 79,
+            "scan_auc": 0.8438818565400844
+          },
+          "unknown": {
+            "n_pdac": 8,
+            "n_non_pdac": 26,
+            "scan_auc": 0.7307692307692307
+          }
+        }
+      },
+      "train_info": {
+        "model": "E0",
+        "mode": "2d",
+        "val_slice_auc": 0.7930288241389392,
+        "n_train_slices": 85927,
+        "n_train_pos": 4866,
+        "n_val_slices": 18281,
+        "lr_iters": 182,
+        "embed_s": 63,
+        "total_s": 66
+      }
+    },
+    "E0_25d": {
+      "val_scan_auc_by_rule": {
+        "Max": 0.7964502164502164,
+        "Top-2": 0.7999134199134199,
+        "Top-3": 0.8051082251082251,
+        "Top-5": 0.8045454545454546,
+        "MeanPool": 0.8124675324675324,
+        "GeMPool": 0.8154545454545454
+      },
+      "chosen_rule": "GeMPool",
+      "test_scan_auc": {
+        "Max": {
+          "auc": 0.8510822510822511,
+          "ci95": [
+            0.8054909376328804,
+            0.8930133938958802
+          ]
+        },
+        "Top-2": {
+          "auc": 0.8568831168831169,
+          "ci95": [
+            0.8128403231177613,
+            0.8970864322349676
+          ]
+        },
+        "Top-3": {
+          "auc": 0.8641558441558441,
+          "ci95": [
+            0.8202500887397943,
+            0.903545983978927
+          ]
+        },
+        "Top-5": {
+          "auc": 0.8733333333333333,
+          "ci95": [
+            0.8308376736111112,
+            0.911012389758335
+          ]
+        },
+        "MeanPool": {
+          "auc": 0.8777056277056277,
+          "ci95": [
+            0.8359036004823542,
+            0.9156415744948015
+          ]
+        },
+        "GeMPool": {
+          "auc": 0.871904761904762,
+          "ci95": [
+            0.8297617996704331,
+            0.9108723801381062
+          ]
+        }
+      },
+      "test_primary": {
+        "auc": 0.871904761904762,
+        "ci95": [
+          0.8297617996704331,
+          0.9108723801381062
+        ]
+      },
+      "thresholds_from_val": {
+        "youden": 0.49228887955663897,
+        "sens90": 0.3494661581463168
+      },
+      "test_binary": {
+        "youden": {
+          "threshold": 0.49228887955663897,
+          "sensitivity": 0.83,
+          "specificity": 0.7662337662337663,
+          "balanced_acc": 0.7981168831168831,
+          "f1": 0.70042194092827,
+          "TP": 83,
+          "FP": 54,
+          "TN": 177,
+          "FN": 17
+        },
+        "sens90": {
+          "threshold": 0.3494661581463168,
+          "sensitivity": 0.93,
+          "specificity": 0.5714285714285714,
+          "balanced_acc": 0.7507142857142857,
+          "f1": 0.636986301369863,
+          "TP": 93,
+          "FP": 99,
+          "TN": 132,
+          "FN": 7
+        }
+      },
+      "localization_manual_pdac_test": {
+        "n_studies": 71,
+        "within_scan_slice_auc": {
+          "mean": 0.5949986172501466,
+          "n": 71,
+          "ci95": [
+            0.5367575537839973,
+            0.6503294706747056
+          ]
+        },
+        "P@1": {
+          "mean": 0.4084507042253521,
+          "n": 71,
+          "ci95": [
+            0.29577464788732394,
+            0.5211267605633803
+          ]
+        },
+        "P@3": {
+          "mean": 0.37558685446009393,
+          "n": 71,
+          "ci95": [
+            0.28638497652582157,
+            0.4694835680751173
+          ]
+        },
+        "P@5": {
+          "mean": 0.3605633802816901,
+          "n": 71,
+          "ci95": [
+            0.27887323943661974,
+            0.44788732394366193
+          ]
+        }
+      },
+      "shortcut_audit": {
+        "slice_auc_pos_vs_same_patient_negs": 0.6399391797068951,
+        "slice_auc_pos_vs_nonpdac_negs": 0.8512678900471004,
+        "n_pos_slices": 1092,
+        "n_same_patient_neg": 3401,
+        "n_nonpdac_neg_slices": 13651,
+        "scanner_breakdown_test": {
+          "Canon Medical Systems": {
+            "n_pdac": 1,
+            "n_non_pdac": 0,
+            "scan_auc": null
+          },
+          "GE MEDICAL SYSTEMS": {
+            "n_pdac": 8,
+            "n_non_pdac": 3,
+            "scan_auc": null
+          },
+          "Philips": {
+            "n_pdac": 35,
+            "n_non_pdac": 10,
+            "scan_auc": 0.6857142857142857
+          },
+          "SIEMENS": {
+            "n_pdac": 24,
+            "n_non_pdac": 113,
+            "scan_auc": 0.8396017699115044
+          },
+          "TOSHIBA": {
+            "n_pdac": 24,
+            "n_non_pdac": 79,
+            "scan_auc": 0.8839662447257384
+          },
+          "unknown": {
+            "n_pdac": 8,
+            "n_non_pdac": 26,
+            "scan_auc": 0.6442307692307693
+          }
+        }
+      },
+      "train_info": {
+        "model": "E0",
+        "mode": "25d",
+        "val_slice_auc": 0.7820095383266726,
+        "n_train_slices": 85927,
+        "n_train_pos": 4866,
+        "n_val_slices": 18281,
+        "lr_iters": 218,
+        "embed_s": 63,
+        "total_s": 67
+      }
+    },
+    "E3_2d": {
+      "val_scan_auc_by_rule": {
+        "Max": 0.8204112554112554,
+        "Top-2": 0.8263419913419914,
+        "Top-3": 0.827965367965368,
+        "Top-5": 0.8292640692640693,
+        "MeanPool": 0.8443722943722943,
+        "GeMPool": 0.8406926406926407
+      },
+      "chosen_rule": "MeanPool",
+      "test_scan_auc": {
+        "Max": {
+          "auc": 0.8780735930735931,
+          "ci95": [
+            0.8387091052465129,
+            0.9134216757542016
+          ]
+        },
+        "Top-2": {
+          "auc": 0.8851948051948052,
+          "ci95": [
+            0.8464692780459665,
+            0.9192962419066734
+          ]
+        },
+        "Top-3": {
+          "auc": 0.8853679653679654,
+          "ci95": [
+            0.8458991959716002,
+            0.9197798798710451
+          ]
+        },
+        "Top-5": {
+          "auc": 0.8872294372294373,
+          "ci95": [
+            0.8485496897672417,
+            0.9215326177322354
+          ]
+        },
+        "MeanPool": {
+          "auc": 0.8877922077922078,
+          "ci95": [
+            0.8485277588051537,
+            0.923096111538247
+          ]
+        },
+        "GeMPool": {
+          "auc": 0.886017316017316,
+          "ci95": [
+            0.8464262887193712,
+            0.9214418286234924
+          ]
+        }
+      },
+      "test_primary": {
+        "auc": 0.8877922077922078,
+        "ci95": [
+          0.8485277588051537,
+          0.923096111538247
+        ]
+      },
+      "thresholds_from_val": {
+        "youden": 0.3426223494347826,
+        "sens90": 0.16625616668333335
+      },
+      "test_binary": {
+        "youden": {
+          "threshold": 0.3426223494347826,
+          "sensitivity": 0.79,
+          "specificity": 0.8268398268398268,
+          "balanced_acc": 0.8084199134199135,
+          "f1": 0.7214611872146119,
+          "TP": 79,
+          "FP": 40,
+          "TN": 191,
+          "FN": 21
+        },
+        "sens90": {
+          "threshold": 0.16625616668333335,
+          "sensitivity": 0.93,
+          "specificity": 0.6320346320346321,
+          "balanced_acc": 0.781017316017316,
+          "f1": 0.6690647482014389,
+          "TP": 93,
+          "FP": 85,
+          "TN": 146,
+          "FN": 7
+        }
+      },
+      "localization_manual_pdac_test": {
+        "n_studies": 71,
+        "within_scan_slice_auc": {
+          "mean": 0.6311473463298015,
+          "n": 71,
+          "ci95": [
+            0.5829710997637909,
+            0.6772698121607368
+          ]
+        },
+        "P@1": {
+          "mean": 0.38028169014084506,
+          "n": 71,
+          "ci95": [
+            0.2676056338028169,
+            0.49295774647887325
+          ]
+        },
+        "P@3": {
+          "mean": 0.3755868544600939,
+          "n": 71,
+          "ci95": [
+            0.2863849765258216,
+            0.4694835680751173
+          ]
+        },
+        "P@5": {
+          "mean": 0.3746478873239436,
+          "n": 71,
+          "ci95": [
+            0.2929577464788733,
+            0.45633802816901414
+          ]
+        }
+      },
+      "shortcut_audit": {
+        "slice_auc_pos_vs_same_patient_negs": 0.6555046565705196,
+        "slice_auc_pos_vs_nonpdac_negs": 0.8806675127182783,
+        "n_pos_slices": 1092,
+        "n_same_patient_neg": 3401,
+        "n_nonpdac_neg_slices": 13651,
+        "scanner_breakdown_test": {
+          "Canon Medical Systems": {
+            "n_pdac": 1,
+            "n_non_pdac": 0,
+            "scan_auc": null
+          },
+          "GE MEDICAL SYSTEMS": {
+            "n_pdac": 8,
+            "n_non_pdac": 3,
+            "scan_auc": null
+          },
+          "Philips": {
+            "n_pdac": 35,
+            "n_non_pdac": 10,
+            "scan_auc": 0.76
+          },
+          "SIEMENS": {
+            "n_pdac": 24,
+            "n_non_pdac": 113,
+            "scan_auc": 0.8495575221238938
+          },
+          "TOSHIBA": {
+            "n_pdac": 24,
+            "n_non_pdac": 79,
+            "scan_auc": 0.8829113924050633
+          },
+          "unknown": {
+            "n_pdac": 8,
+            "n_non_pdac": 26,
+            "scan_auc": 0.7115384615384616
+          }
+        }
+      },
+      "train_info": {
+        "model": "E3",
+        "mode": "2d",
+        "val_slice_auc": 0.8372128963871496,
+        "best_epoch": 17,
+        "trainable_params": 39169,
+        "epochs_run": 20,
+        "history": [
+          {
+            "epoch": 1,
+            "loss": 0.9662927566513425,
+            "val_slice_auc": 0.7910671094197099,
+            "secs": 33
+          },
+          {
+            "epoch": 2,
+            "loss": 0.7953298787643426,
+            "val_slice_auc": 0.8097959810693179,
+            "secs": 32
+          },
+          {
+            "epoch": 3,
+            "loss": 0.7156132992236055,
+            "val_slice_auc": 0.8155567246592769,
+            "secs": 32
+          },
+          {
+            "epoch": 4,
+            "loss": 0.6707668186850966,
+            "val_slice_auc": 0.8201995878009559,
+            "secs": 32
+          },
+          {
+            "epoch": 5,
+            "loss": 0.6464039144621825,
+            "val_slice_auc": 0.8200708630824906,
+            "secs": 32
+          },
+          {
+            "epoch": 6,
+            "loss": 0.6101750954158797,
+            "val_slice_auc": 0.826659219129363,
+            "secs": 32
+          },
+          {
+            "epoch": 7,
+            "loss": 0.586237853929627,
+            "val_slice_auc": 0.8278416119074213,
+            "secs": 32
+          },
+          {
+            "epoch": 8,
+            "loss": 0.5660626266995331,
+            "val_slice_auc": 0.8295694975506811,
+            "secs": 32
+          },
+          {
+            "epoch": 9,
+            "loss": 0.5471199096547592,
+            "val_slice_auc": 0.8304801936899593,
+            "secs": 32
+          },
+          {
+            "epoch": 10,
+            "loss": 0.5243895046269017,
+            "val_slice_auc": 0.831860997500091,
+            "secs": 32
+          },
+          {
+            "epoch": 11,
+            "loss": 0.5182539749625676,
+            "val_slice_auc": 0.8342819470256042,
+            "secs": 32
+          },
+          {
+            "epoch": 12,
+            "loss": 0.5005340373141257,
+            "val_slice_auc": 0.8351871942350523,
+            "secs": 32
+          },
+          {
+            "epoch": 13,
+            "loss": 0.4967372990957857,
+            "val_slice_auc": 0.8359362721161564,
+            "secs": 32
+          },
+          {
+            "epoch": 14,
+            "loss": 0.4926770807072012,
+            "val_slice_auc": 0.8358809829749437,
+            "secs": 32
+          },
+          {
+            "epoch": 15,
+            "loss": 0.4827931320231195,
+            "val_slice_auc": 0.8366230372354869,
+            "secs": 32
+          },
+          {
+            "epoch": 16,
+            "loss": 0.4782277214468334,
+            "val_slice_auc": 0.8368298216230332,
+            "secs": 32
+          },
+          {
+            "epoch": 17,
+            "loss": 0.47583258120160116,
+            "val_slice_auc": 0.8372128963871496,
+            "secs": 32
+          },
+          {
+            "epoch": 18,
+            "loss": 0.4834436610726922,
+            "val_slice_auc": 0.8367148192095073,
+            "secs": 32
+          },
+          {
+            "epoch": 19,
+            "loss": 0.4708615651700999,
+            "val_slice_auc": 0.8366671535710386,
+            "secs": 32
+          },
+          {
+            "epoch": 20,
+            "loss": 0.4694679425765201,
+            "val_slice_auc": 0.8368701387047583,
+            "secs": 32
+          }
+        ],
+        "per_epoch_pos": 4866,
+        "per_epoch_neg": 14598,
+        "total_min": 11.1
+      }
+    },
+    "E3_25d": {
+      "val_scan_auc_by_rule": {
+        "Max": 0.8335714285714285,
+        "Top-2": 0.8314935064935065,
+        "Top-3": 0.8303463203463204,
+        "Top-5": 0.8303030303030303,
+        "MeanPool": 0.8343722943722943,
+        "GeMPool": 0.833939393939394
+      },
+      "chosen_rule": "MeanPool",
+      "test_scan_auc": {
+        "Max": {
+          "auc": 0.8738528138528139,
+          "ci95": [
+            0.8318100697068951,
+            0.9120323117065748
+          ]
+        },
+        "Top-2": {
+          "auc": 0.8764069264069264,
+          "ci95": [
+            0.8347536845089925,
+            0.913800818164811
+          ]
+        },
+        "Top-3": {
+          "auc": 0.8768831168831169,
+          "ci95": [
+            0.8352145365704687,
+            0.9141680300185013
+          ]
+        },
+        "Top-5": {
+          "auc": 0.8779220779220779,
+          "ci95": [
+            0.8363656653805249,
+            0.9142864343317972
+          ]
+        },
+        "MeanPool": {
+          "auc": 0.8781818181818182,
+          "ci95": [
+            0.8372751547917031,
+            0.9149099494029337
+          ]
+        },
+        "GeMPool": {
+          "auc": 0.8744588744588745,
+          "ci95": [
+            0.8330289696051552,
+            0.9123375710158111
+          ]
+        }
+      },
+      "test_primary": {
+        "auc": 0.8781818181818182,
+        "ci95": [
+          0.8372751547917031,
+          0.9149099494029337
+        ]
+      },
+      "thresholds_from_val": {
+        "youden": 0.4355518949705882,
+        "sens90": 0.22175536733333331
+      },
+      "test_binary": {
+        "youden": {
+          "threshold": 0.4355518949705882,
+          "sensitivity": 0.77,
+          "specificity": 0.8051948051948052,
+          "balanced_acc": 0.7875974025974026,
+          "f1": 0.6936936936936937,
+          "TP": 77,
+          "FP": 45,
+          "TN": 186,
+          "FN": 23
+        },
+        "sens90": {
+          "threshold": 0.22175536733333331,
+          "sensitivity": 0.94,
+          "specificity": 0.6017316017316018,
+          "balanced_acc": 0.7708658008658009,
+          "f1": 0.6573426573426574,
+          "TP": 94,
+          "FP": 92,
+          "TN": 139,
+          "FN": 6
+        }
+      },
+      "localization_manual_pdac_test": {
+        "n_studies": 71,
+        "within_scan_slice_auc": {
+          "mean": 0.6216806911361409,
+          "n": 71,
+          "ci95": [
+            0.5708821907858922,
+            0.6699401565498244
+          ]
+        },
+        "P@1": {
+          "mean": 0.4084507042253521,
+          "n": 71,
+          "ci95": [
+            0.29577464788732394,
+            0.5211267605633803
+          ]
+        },
+        "P@3": {
+          "mean": 0.36619718309859167,
+          "n": 71,
+          "ci95": [
+            0.2769953051643192,
+            0.45539906103286387
+          ]
+        },
+        "P@5": {
+          "mean": 0.3774647887323943,
+          "n": 71,
+          "ci95": [
+            0.29859154929577464,
+            0.4591549295774649
+          ]
+        }
+      },
+      "shortcut_audit": {
+        "slice_auc_pos_vs_same_patient_negs": 0.6485723063567815,
+        "slice_auc_pos_vs_nonpdac_negs": 0.8842220430657175,
+        "n_pos_slices": 1092,
+        "n_same_patient_neg": 3401,
+        "n_nonpdac_neg_slices": 13651,
+        "scanner_breakdown_test": {
+          "Canon Medical Systems": {
+            "n_pdac": 1,
+            "n_non_pdac": 0,
+            "scan_auc": null
+          },
+          "GE MEDICAL SYSTEMS": {
+            "n_pdac": 8,
+            "n_non_pdac": 3,
+            "scan_auc": null
+          },
+          "Philips": {
+            "n_pdac": 35,
+            "n_non_pdac": 10,
+            "scan_auc": 0.7457142857142857
+          },
+          "SIEMENS": {
+            "n_pdac": 24,
+            "n_non_pdac": 113,
+            "scan_auc": 0.8366519174041298
+          },
+          "TOSHIBA": {
+            "n_pdac": 24,
+            "n_non_pdac": 79,
+            "scan_auc": 0.8707805907172996
+          },
+          "unknown": {
+            "n_pdac": 8,
+            "n_non_pdac": 26,
+            "scan_auc": 0.7115384615384616
+          }
+        }
+      },
+      "train_info": {
+        "model": "E3",
+        "mode": "25d",
+        "val_slice_auc": 0.833029043095936,
+        "best_epoch": 6,
+        "trainable_params": 39169,
+        "epochs_run": 11,
+        "history": [
+          {
+            "epoch": 1,
+            "loss": 0.9672428216162015,
+            "val_slice_auc": 0.7969613267954174,
+            "secs": 33
+          },
+          {
+            "epoch": 2,
+            "loss": 0.787428584747534,
+            "val_slice_auc": 0.8215789668909026,
+            "secs": 32
+          },
+          {
+            "epoch": 3,
+            "loss": 0.6878786648662307,
+            "val_slice_auc": 0.8312638397818668,
+            "secs": 32
+          },
+          {
+            "epoch": 4,
+            "loss": 0.629988827849434,
+            "val_slice_auc": 0.8305925466238431,
+            "secs": 32
+          },
+          {
+            "epoch": 5,
+            "loss": 0.5993184313159688,
+            "val_slice_auc": 0.8302903809691776,
+            "secs": 32
+          },
+          {
+            "epoch": 6,
+            "loss": 0.5690120158252332,
+            "val_slice_auc": 0.833029043095936,
+            "secs": 33
+          },
+          {
+            "epoch": 7,
+            "loss": 0.5512017341391128,
+            "val_slice_auc": 0.8297097700011717,
+            "secs": 33
+          },
+          {
+            "epoch": 8,
+            "loss": 0.5239682736290956,
+            "val_slice_auc": 0.828959017448973,
+            "secs": 32
+          },
+          {
+            "epoch": 9,
+            "loss": 0.5095786126709455,
+            "val_slice_auc": 0.8288162454893859,
+            "secs": 32
+          },
+          {
+            "epoch": 10,
+            "loss": 0.4892052918170344,
+            "val_slice_auc": 0.8314104859805534,
+            "secs": 32
+          },
+          {
+            "epoch": 11,
+            "loss": 0.4796214753886676,
+            "val_slice_auc": 0.8320700814360059,
+            "secs": 32
+          }
+        ],
+        "per_epoch_pos": 4866,
+        "per_epoch_neg": 14598,
+        "total_min": 6.3
+      }
+    },
+    "E7_ls_2d": {
+      "val_scan_auc_by_rule": {
+        "Max": 0.8559523809523809,
+        "Top-2": 0.8540692640692641,
+        "Top-3": 0.8532900432900433,
+        "Top-5": 0.8522077922077922,
+        "MeanPool": 0.8534632034632035,
+        "GeMPool": 0.8569696969696969
+      },
+      "chosen_rule": "GeMPool",
+      "test_scan_auc": {
+        "Max": {
+          "auc": 0.9127922077922078,
+          "ci95": [
+            0.8762931730608435,
+            0.944547652568008
+          ]
+        },
+        "Top-2": {
+          "auc": 0.9155411255411255,
+          "ci95": [
+            0.8802127731183024,
+            0.9465684901520863
+          ]
+        },
+        "Top-3": {
+          "auc": 0.9167965367965368,
+          "ci95": [
+            0.8810848264298652,
+            0.9476777479592089
+          ]
+        },
+        "Top-5": {
+          "auc": 0.9177489177489178,
+          "ci95": [
+            0.8820609256240097,
+            0.9481268574415113
+          ]
+        },
+        "MeanPool": {
+          "auc": 0.912077922077922,
+          "ci95": [
+            0.874350668795465,
+            0.9441760596374158
+          ]
+        },
+        "GeMPool": {
+          "auc": 0.9171428571428571,
+          "ci95": [
+            0.8809020400949351,
+            0.9481832060191205
+          ]
+        }
+      },
+      "test_primary": {
+        "auc": 0.9171428571428571,
+        "ci95": [
+          0.8809020400949351,
+          0.9481832060191205
+        ]
+      },
+      "thresholds_from_val": {
+        "youden": 0.4819773387697964,
+        "sens90": 0.34433461908955876
+      },
+      "test_binary": {
+        "youden": {
+          "threshold": 0.4819773387697964,
+          "sensitivity": 0.87,
+          "specificity": 0.8398268398268398,
+          "balanced_acc": 0.8549134199134198,
+          "f1": 0.7767857142857143,
+          "TP": 87,
+          "FP": 37,
+          "TN": 194,
+          "FN": 13
+        },
+        "sens90": {
+          "threshold": 0.34433461908955876,
+          "sensitivity": 0.95,
+          "specificity": 0.6666666666666666,
+          "balanced_acc": 0.8083333333333333,
+          "f1": 0.6985294117647058,
+          "TP": 95,
+          "FP": 77,
+          "TN": 154,
+          "FN": 5
+        }
+      },
+      "localization_manual_pdac_test": {
+        "n_studies": 71,
+        "within_scan_slice_auc": {
+          "mean": 0.7512888800542427,
+          "n": 71,
+          "ci95": [
+            0.710792205020939,
+            0.7897921076464414
+          ]
+        },
+        "P@1": {
+          "mean": 0.5774647887323944,
+          "n": 71,
+          "ci95": [
+            0.4647887323943662,
+            0.6901408450704225
+          ]
+        },
+        "P@3": {
+          "mean": 0.5164319248826291,
+          "n": 71,
+          "ci95": [
+            0.42723004694835676,
+            0.6056338028169013
+          ]
+        },
+        "P@5": {
+          "mean": 0.5014084507042254,
+          "n": 71,
+          "ci95": [
+            0.42253521126760557,
+            0.5802816901408451
+          ]
+        }
+      },
+      "shortcut_audit": {
+        "slice_auc_pos_vs_same_patient_negs": 0.7351100947469662,
+        "slice_auc_pos_vs_nonpdac_negs": 0.9118521151156123,
+        "n_pos_slices": 1092,
+        "n_same_patient_neg": 3401,
+        "n_nonpdac_neg_slices": 13651,
+        "scanner_breakdown_test": {
+          "Canon Medical Systems": {
+            "n_pdac": 1,
+            "n_non_pdac": 0,
+            "scan_auc": null
+          },
+          "GE MEDICAL SYSTEMS": {
+            "n_pdac": 8,
+            "n_non_pdac": 3,
+            "scan_auc": null
+          },
+          "Philips": {
+            "n_pdac": 35,
+            "n_non_pdac": 10,
+            "scan_auc": 0.6942857142857143
+          },
+          "SIEMENS": {
+            "n_pdac": 24,
+            "n_non_pdac": 113,
+            "scan_auc": 0.9148230088495575
+          },
+          "TOSHIBA": {
+            "n_pdac": 24,
+            "n_non_pdac": 79,
+            "scan_auc": 0.9119198312236287
+          },
+          "unknown": {
+            "n_pdac": 8,
+            "n_non_pdac": 26,
+            "scan_auc": 0.8605769230769231
+          }
+        }
+      },
+      "train_info": {
+        "model": "E7_ls",
+        "mode": "2d",
+        "val_slice_auc": 0.8633081212849796,
+        "best_epoch": 11,
+        "trainable_params": 76033,
+        "epochs_run": 16,
+        "history": [
+          {
+            "epoch": 1,
+            "loss": 1.0231533845265706,
+            "val_slice_auc": 0.7967970340625101,
+            "secs": 34
+          },
+          {
+            "epoch": 2,
+            "loss": 0.8816490630970244,
+            "val_slice_auc": 0.8177082271041968,
+            "secs": 33
+          },
+          {
+            "epoch": 3,
+            "loss": 0.8106765730166405,
+            "val_slice_auc": 0.8322494462087646,
+            "secs": 33
+          },
+          {
+            "epoch": 4,
+            "loss": 0.7707988602900475,
+            "val_slice_auc": 0.8504898138005695,
+            "secs": 33
+          },
+          {
+            "epoch": 5,
+            "loss": 0.7409285270182919,
+            "val_slice_auc": 0.8562271869804771,
+            "secs": 33
+          },
+          {
+            "epoch": 6,
+            "loss": 0.7149807200037889,
+            "val_slice_auc": 0.8616324003965621,
+            "secs": 33
+          },
+          {
+            "epoch": 7,
+            "loss": 0.6950614985692565,
+            "val_slice_auc": 0.8608815228689085,
+            "secs": 33
+          },
+          {
+            "epoch": 8,
+            "loss": 0.6773155245132226,
+            "val_slice_auc": 0.8581029935720624,
+            "secs": 33
+          },
+          {
+            "epoch": 9,
+            "loss": 0.6614432975043498,
+            "val_slice_auc": 0.8600186173435537,
+            "secs": 33
+          },
+          {
+            "epoch": 10,
+            "loss": 0.6538920771228008,
+            "val_slice_auc": 0.8601802106066369,
+            "secs": 33
+          },
+          {
+            "epoch": 11,
+            "loss": 0.6486289483306342,
+            "val_slice_auc": 0.8633081212849796,
+            "secs": 33
+          },
+          {
+            "epoch": 12,
+            "loss": 0.6339915801946685,
+            "val_slice_auc": 0.8608119365356643,
+            "secs": 33
+          },
+          {
+            "epoch": 13,
+            "loss": 0.634052278669195,
+            "val_slice_auc": 0.8604553065777881,
+            "secs": 33
+          },
+          {
+            "epoch": 14,
+            "loss": 0.6273733242470396,
+            "val_slice_auc": 0.8596247447001409,
+            "secs": 33
+          },
+          {
+            "epoch": 15,
+            "loss": 0.6206330495070784,
+            "val_slice_auc": 0.8593547477275463,
+            "secs": 33
+          },
+          {
+            "epoch": 16,
+            "loss": 0.6213224081899029,
+            "val_slice_auc": 0.8582462654334688,
+            "secs": 33
+          }
+        ],
+        "per_epoch_pos": 4866,
+        "per_epoch_neg": 14598,
+        "total_min": 9.2
+      }
+    }
+  }
+}

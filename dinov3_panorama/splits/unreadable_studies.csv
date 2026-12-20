@@ -1,0 +1,2 @@
+study_id,zip,member,error
+100189_00001,batch_1.zip,100189_00001_0000.nii.gz,error: Error -3 while decompressing data: invalid code lengths set
