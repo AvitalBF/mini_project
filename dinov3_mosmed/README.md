@@ -1,3 +1,5 @@
+**Language:** English | [עברית](README.he.md)
+
 # DINOv3 slice-level COVID-19 detection on MosMedData
 
 Fine-tuned **DINOv3 ViT-B/16** (`timm/vit_base_patch16_dinov3.lvd1689m`, ungated) on **2D axial lung slices**, trained
