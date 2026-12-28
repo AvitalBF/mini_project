@@ -1,3 +1,5 @@
+**Language:** English | [עברית](README.he.md)
+
 # DINOv3 slice-level PDAC detection on PANORAMA
 
 **DINOv3 ViT-B/16** (`timm/vit_base_patch16_dinov3.lvd1689m`), fine-tuned with parameter-efficient methods on
@@ -24,6 +26,27 @@ centroid at true proportions (110 mm window). All panels share one vertical axis
 slice and lines up with the E7_ls_2d probability p(z) on the right. The shaded red band is the ground-truth lesion
 span; the dashed yellow line is the validation Youden threshold for the scan score.*
 
+## Pipeline overview
+
+In plain language, this is what happens to one abdominal CT:
+
+1. **Find the pancreas.** TotalSegmentator outlines the pancreas automatically. Nobody marks the tumour.
+2. **Crop around the pancreas.** One square box, the same for every slice of the scan, is cut around the whole pancreas
+   with a wide margin. Only slices at the height of the pancreas are kept, plus two on each side.
+3. **Score every 2D slice.** Each slice becomes a 256×256 image, and the fine-tuned DINOv3 model gives it a probability
+   of containing a PDAC lesion.
+4. **Localize.** The highest-scoring slices show *where* along the scan the model sees a lesion. On test scans with a
+   manual radiologist mask we check whether these really are lesion slices.
+5. **Decide for the whole scan.** All slice probabilities are combined into one scan score. For E7_ls_2d this is
+   GeMPool, an average that gives high-scoring slices more weight.
+
+```
+3D CT → TotalSegmentator pancreas mask → pancreas box crop → 2D slices → DINOv3 + PEFT → p(slice) → GeMPool → scan score
+```
+
+Lesion masks are used only to label training slices and to measure localization. They are never a model input, and they
+are not needed to score a new scan.
+
 ## Pipeline
 
 | Step | Script | What it does |
@@ -44,6 +67,110 @@ Full chain: [`run_overnight.sh`](run_overnight.sh) (about 5.3 h end to end; the 
 **ROI coverage caveat:** the TotalSegmentator pancreas ROI contains 62.5% of all manual-PDAC lesion voxels (pooled).
 The per-study median is 100%, but 38 of 479 manual-PDAC studies have < 95% of their lesion inside the ROI. Large
 tumours that extend beyond the segmented pancreas are therefore partly cropped out.
+
+## Detailed technical walkthrough
+
+**1. Organ ROI crop: [`prepare_panorama.py`](scripts/prepare_panorama.py).** The TotalSegmentator (`--ml --fast`) pancreas
+mask, class 7, defines the region of interest. **The crop is around the organ, never around the lesion.** The PANORAMA
+lesion mask is read only to count lesion pixels in the finished crop, for labels and coverage statistics.
+- The square x-y side is the longer side of the pancreas box plus a 40% margin on each side, and at least 180 mm. Areas
+  outside the image are filled with -125 HU.
+- The z-range is the pancreas range ± 2 slices.
+- HU values are clipped to [-125, 225] and scaled to [0, 1].
+- If the pancreas mask is missing or under 100 voxels, a central box is used: 7 studies (6 train, 1 test).
+
+**2. 2D slice preprocessing.** Slices are put in radiological view, resized to 256×256 (bilinear) and stored as uint8. At
+load time they become 3 channels (2D or 2.5D) and are normalised with the ImageNet mean and std. Training batches also get
+rotation up to ±10°, translation up to 5%, and brightness/contrast jitter of 0.1.
+
+**3. Baseline: [`run_e0.py`](scripts/run_e0.py).** Frozen DINOv3 features (768-d) → `StandardScaler` → balanced logistic
+regression, fitted on train slices only.
+
+**4. PEFT model: [`train_peft.py`](scripts/train_peft.py), with the network in [`common.py`](scripts/common.py).**
+
+| Component | E7_ls setting |
+|---|---|
+| Backbone | DINOv3 ViT-B/16, all original weights frozen except the LayerNorms |
+| LayerNorm | all LayerNorms trainable (38,400 parameters) |
+| LoRA | r = 4, alpha = 8, dropout 0.1, on `attn.qkv` and `attn.proj` of blocks 10–11 (36,864 parameters) |
+| Head | Dropout 0.3 + `nn.Linear(768, 1)` (769 parameters) |
+| Sampling | each epoch: all 4,866 positive train slices + 14,598 randomly drawn negatives (1:3) |
+| Loss | BCE with label smoothing 0.05 (targets 0.05 / 0.95) and `pos_weight` = 3.0 (sampled negatives / positives) |
+| Optimizer | AdamW, LR 1e-3 (head) and 1e-4 (LayerNorm, LoRA), weight decay 0.01 |
+| Schedule | cosine with 1 warmup epoch, up to 20 epochs, batch 64, bf16; early stopping on val slice AUC (patience 5). E7_ls_2d: best epoch 11 of 16 run |
+
+**5. Localization metrics: [`eval_test.py`](scripts/eval_test.py).** Computed on the 71 manual-mask PDAC test scans, one scan
+at a time:
+- **Within-scan Localization AUC:** ROC-AUC of lesion slices (≥ 25 px) against lesion-free slices *of the same scan*,
+  averaged over scans. E7_ls_2d: **0.751**.
+- **P@1:** the share of scans whose single highest-scoring slice contains any lesion pixel. E7_ls_2d: **0.577**. A
+  randomly chosen slice would score 0.259 on average.
+
+**6. Scan-level inference: [`eval_test.py`](scripts/eval_test.py).** All ROI slices of a scan are pooled into one score.
+GeMPool is the generalized mean with p = 3: `(mean(p_slice³))^(1/3)`. One trained model is used, not an ensemble.
+
+## Data splitting and validation protocol
+
+**A single fixed Train/Val/Test split is used. There is no cross-validation.**
+- **Why one split:** PANORAMA ships no official split, so [`make_split.py`](scripts/make_split.py) builds one (seed 42). With
+  479 manual-mask PDAC studies, val and test can each hold 71 of them and still leave 337 for training.
+- **The cost:** results depend on one particular draw of patients. The bootstrap CIs cover the sampling of test patients,
+  not a different split or training seed.
+- **How:** whole patients are assigned at random until test and val each reach 71 manual-mask PDAC, 29 automatic-mask PDAC
+  and 231 non-PDAC studies.
+
+| Split | Patients | Studies | % of 2,238 | PDAC, manual mask | PDAC, automatic mask (weak label) | Non-PDAC |
+|---|---|---|---|---|---|---|
+| Train | 1,568 | 1,576 | 70.4% | 337 | 139 | 1,100 |
+| Val | 330 | 331 | 14.8% | 71 | 29 | 231 |
+| Held-out test | 326 | 331 | 14.8% | 71 | 29 | 231 |
+| **Total** | **2,224** | **2,238** | **100%** | **479** | **197** | **1,562** |
+
+One non-PDAC train study is unreadable, so 1,575 train studies (2,237 in total) have slices:
+
+| Split | Slices | % of 133,260 | Positive | Negative, manual-mask PDAC | Negative, non-PDAC | Excluded, 1–24 px | Excluded, automatic mask | Labelled (0 or 1) |
+|---|---|---|---|---|---|---|---|---|
+| Train | 93,763 | 70.4% | 4,866 | 12,951 | 68,110 | 134 | 7,702 | 85,927 |
+| Val | 19,794 | 14.9% | 1,169 | 2,643 | 14,469 | 28 | 1,485 | 18,281 |
+| Held-out test | 19,703 | 14.8% | 1,092 | 3,401 | 13,651 | 18 | 1,541 | 18,144 |
+| **Total** | **133,260** | **100%** | **7,127** | **18,995** | **96,230** | **180** | **10,728** | **122,352** |
+
+Excluded slices are left out of training and slice AUC, but still count in the scan score. Sources:
+[`panorama_split.csv`](splits/panorama_split.csv), [`panorama_studies.csv`](splits/panorama_studies.csv) and
+[`panorama_slices.csv`](splits/panorama_slices.csv).
+
+**What each split is used for:** train fits the weights. Val selects the best epoch, 2D or 2.5D input, the pooling rule and
+the thresholds. Test is used only for the final numbers.
+
+## Data leakage prevention and shortcut checks
+
+| Check | Status | Evidence |
+|---|---|---|
+| No patient in two splits | Pass | asserted in `make_split.py`; recounted from the split file: 0 of 2,224 patients |
+| No duplicate scans across splits | Pass, with a note | one duplicate pair exists, `100205_00001` and `100278_00001` (different patient IDs, identical ROI slices and mask). Both are in train, so val and test are unaffected. No other pair has a similarity above 0.97 |
+| Scaling, sampling and `pos_weight` from train only | Pass | `StandardScaler`, negative sampling and `pos_weight` use train slices only |
+| Augmentation in training only | Pass | val and test loaders apply none |
+| Evaluation mode | Pass | `net.eval()` and `torch.no_grad()` in every prediction path |
+| ROI from the organ only | Pass | the box uses only the TotalSegmentator pancreas mask, or a fixed central box |
+| Same preprocessing for all splits | Pass | one function processes every study, and all 2,237 metadata files carry the same ROI version |
+| Epoch, input mode, pooling and thresholds chosen on val | Pass | `train_peft.py` and `eval_test.py` select on val; E7_ls_2d is also the best model on val |
+| Independent folds | Not applicable | single split; each model starts from fresh pretrained weights |
+
+**Shortcut findings.** The model results are in the [shortcut audit](#shortcut-audit) below. Three more points matter when
+reading the 0.917:
+- **Scanner alone is informative.** Scoring each test scan only by the PDAC rate of its scanner in the train split gives an
+  AUC of **0.717**, without looking at the image.
+- **Crop size differs by class.** The median ROI side in the test set is 201 mm for PDAC and 228 mm for non-PDAC, and size
+  alone gives an AUC of 0.683. Every crop is resized to 256×256, so the model can see this as magnification. Within three
+  equal-sized groups of crop size, E7_ls_2d still reaches 0.891, 0.909 and 0.906, so crop size does not explain most of
+  its performance.
+- **Slice thickness and slice count are weak on test.** Used alone they give AUCs of 0.501 and 0.523.
+
+**Test is higher than val.** With GeMPool, E7_ls_2d reaches a scan AUC of 0.857 on val and 0.917 on test. All selection was
+done on val, so this is not test-set tuning. It may reflect an easier test draw, which a single split cannot rule out.
+
+**Not measured:** a mid-pancreas AUC (the counterpart of the mid-lung check in `dinov3_mosmed`), so a slice-position
+shortcut has not been tested here.
 
 ## 2D vs 2.5D decision
 
@@ -132,6 +259,7 @@ within-scanner numbers should be reported next to the pooled 0.917.
 ```
 dinov3_panorama/
 ├── README.md
+├── README.he.md             # Hebrew version
 ├── run_overnight.sh          # full chain
 ├── scripts/                  # common.py, make_split.py, prepare_panorama.py, run_e0.py, train_peft.py, eval_test.py, make_visuals.py
 ├── splits/                   # patient split, study + slice tables, unreadable studies
